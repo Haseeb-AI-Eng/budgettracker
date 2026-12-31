@@ -250,7 +250,8 @@ function render(){
  $('count').textContent=sales.length+' '+(sales.length===1?'sale':'sales')
  table('history',['Date / Time','Product','Client','Qty × Rate','Method','Total','Status'],sales.reverse().map(r=>[stamp(r),r.items?r.items.map(i=>i.name).join(' / '):englishProduct(r.name),customers.get(r.customerId||r.customer.trim().toLowerCase())?customerLink(customers.get(r.customerId||r.customer.trim().toLowerCase())):'—',r.items?orderDetails(r):r.qty+' '+r.unit+' × '+r.rate,r.channel||(r.mode==='Udhaar'?'Credit':r.mode),money(r.amount),statusButtons(r,balances)]))
  table('dues',['Customer','Outstanding loan'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[customers.has(k)?customerLink(customers.get(k)):k||'Unnamed',money(v)]))
- table('customerDirectory',['ID','Customer','Orders','Total paid','Pending (not delivered)','Loan balance'],[...customers.values()].filter(c=>(c.name+' '+c.id).toLowerCase().includes($('findClient').value.trim().toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).map(c=>[c.id,customerLink(c,false),c.orders,money(c.paid),money(Math.max(0,c.sales-c.paid-c.loan)),money(c.loan)]))
+ const amounts=customerAmounts(all)
+ table('customerDirectory',['ID','Customer','Orders','Total paid','Pending delivery','Pending payment','Outstanding loan','Completed value'],[...customers.values()].filter(c=>(c.name+' '+c.id).toLowerCase().includes($('findClient').value.trim().toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).map(c=>[c.id,customerLink(c,false),c.orders,money(c.paid),money(amounts.get(c.key).delivery),money(amounts.get(c.key).payment),money(c.loan),money(amounts.get(c.key).completed)]))
  fillCustomerSelect($('customerId'),$('customerId').value)
  $('items').replaceChildren(...[...new Set(rows.filter(r=>['Sale','Purchase'].includes(r.type)).flatMap(r=>(r.items||[r]).map(i=>englishProduct(i.name))))].map(n=>new Option(n,n)))
  const undoIndex=lastTransactionIndex()
@@ -262,6 +263,24 @@ function fillCustomerSelect(select,selectedId=''){
  select.replaceChildren(new Option('Select customer',''))
  for(const customer of customers)select.add(new Option(customer.customer+' ('+customer.customerId+')',customer.customerId))
  select.value=selectedId
+}
+function customerAmounts(summary){
+ const totals=new Map()
+ for(const c of summary.customers.values()){
+   totals.set(c.key,{delivery:0,payment:Math.max(0,c.sales-c.paid),completed:0})
+ }
+ for(const order of summary.entries){
+   if(order.type!=='Sale')continue
+   const amounts=totals.get(order.customerId||order.customer.trim().toLowerCase())
+   if(!amounts)continue
+   if(order.delivered===false||order.deliveredOn>today){
+     amounts.delivery+=order.amount
+   }else{
+     const due=summary.balances.get(order.index)??(order.pending?order.amount:0)
+     if(due<=1e-7)amounts.completed+=order.amount
+   }
+ }
+ return totals
 }
 function renderCustomerPage(summary=calculate(rows,'',today)){
  const key=new URLSearchParams(location.hash.slice(1)).get('customer')?.trim()
@@ -282,12 +301,15 @@ function renderCustomerPage(summary=calculate(rows,'',today)){
   table('customerPayments',['Date / Time','Activity','Amount','Method','Status'],[])
   return
  }
+ const amounts=customerAmounts(summary).get(key)
  const cards=[
   ['Orders',customer.orders.toLocaleString()],
   ['Total order value',money(customer.sales)],
   ['Total paid',money(customer.paid)],
-  ['Pending (not delivered)',money(Math.max(0,customer.sales-customer.paid-customer.loan))],
-   ['Outstanding loan',money(customer.loan)],['Total unpaid',money(Math.max(0,customer.sales-customer.paid))]
+  ['Pending delivery',money(amounts.delivery)],
+  ['Pending payment',money(amounts.payment)],
+  ['Outstanding loan',money(customer.loan)],
+  ['Completed value',money(amounts.completed)]
  ]
  $('customerCards').replaceChildren(...cards.map(([label,value])=>{
   const card=document.createElement('article')
