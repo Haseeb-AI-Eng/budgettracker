@@ -27,7 +27,7 @@ async function request(action,data={}){
  if(response.status===401){
   $('shop').hidden=true
   $('login').hidden=false
-  throw Error('Dobara login karein')
+  throw Error(action==='login'?'Password sahi nahi hai. Dobara koshish karein.':version<0?'':'Dobara login karein')
  }
  if(response.status===409)throw Error('Doosre device par record badla hai. Reload kar ke entry dobara karein.')
  if(!response.ok)throw Error('Database se rabta nahi hua. Reload karein.')
@@ -220,3 +220,11 @@ $('file').onchange=async e=>{
  e.target.value=''
 }
 update();refresh()
+$('reveal').onclick=()=>{
+ const show=$('pass').type==='password'
+ $('pass').type=show?'text':'password'
+ $('reveal').setAttribute('aria-pressed',String(show))
+ $('reveal').setAttribute('aria-label',show?'Hide password':'Show password')
+}
+$('pass').oninput=()=>{$('error').textContent=''}
+

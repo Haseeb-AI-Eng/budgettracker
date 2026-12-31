@@ -105,3 +105,30 @@ input,select{font-size:16px;padding:8px}
 }
 @media(max-width:370px){.pair{grid-template-columns:1fr}#cards b{font-size:18px}header button{font-size:13px;gap:4px}}
 .jump{display:none}@media(max-width:1120px){.jump{display:flex;gap:0;background:#e3ede7;padding:3px;border-radius:12px;margin:0 0 14px}.jump a{color:#114835;text-align:center;text-decoration:none;font-size:13px;font-weight:600;padding:13px 0;flex:1}.jump a:hover{background:white;border-radius:10px}article,form{scroll-margin-top:12px}}
+body:has(#login:not([hidden])){background:radial-gradient(ellipse at top right,#d9ebdd,transparent 65%),#eff3ed;padding:24px 0}
+#login{display:grid;grid-template-columns:1fr 1fr;background:#fff;width:min(940px,94vw);padding:0;overflow:hidden;box-shadow:0 26px 75px #163f3020;border:0;border-radius:26px}
+.cover{position:relative;background:linear-gradient(145deg,#10362e,#174c40);color:#fff;padding:36px 40px 0;display:flex;flex-direction:column}
+.tagline{font:500 clamp(36px,4vw,48px)/1.06 Georgia,serif;letter-spacing:-1.6px;margin:44px 0 12px}
+.tagline em{color:var(--lime)}
+.storefront{width:118%;margin:auto -9% 0;display:block}
+.signin{align-self:center;padding:clamp(32px,5vw,64px)}
+#login h1{margin:0 0 8px;font-size:32px}
+.signin p{font-size:15px}
+#login label{margin:34px 0 8px;font-size:14px}
+.secret{display:flex;align-items:center;position:relative;color:#627770}
+.secret>svg{position:absolute;left:15px}
+#pass{width:100%;padding:15px 48px;font-size:16px;color:var(--ink);background:#fafcfb}
+#reveal{position:absolute;right:4px;background:none;border:0}
+#reveal[aria-pressed=false] .slash{display:none}
+.signin .primary{margin-top:18px;min-height:52px;font-size:16px}
+@media(max-width:730px){
+#login{grid-template-columns:100%;width:min(440px,92vw);border-radius:20px}
+.cover{padding:22px 20px 0;min-height:clamp(155px,43vw,193px);overflow:hidden}
+.cover strong{font-size:20px}
+.tagline{font-size:clamp(21px,5.9vw,28px);margin:25px 0;letter-spacing:-.6px}
+.storefront{position:absolute;right:-6%;bottom:0;width:64%;margin:0}
+.signin{padding:32px 24px 36px}
+#login h1{font-size:27px}
+#login label{margin-top:24px}
+}
+@media(max-width:365px){.storefront{width:57%;right:-5%}.tagline{font-size:20px}}
