@@ -34,3 +34,22 @@ const done={...direct,pending:false,paidOn:direct.date,paidAmount:2500,channel:'
 assert.equal(calc([done]).totals.Profit,500)
 assert.equal(calc([done]).totals.Cash,2500)
 assert.equal(calc([done]).balances.get(0),0)
+const awaitingDelivery={...direct,delivered:false}
+assert.equal(calc([awaitingDelivery]).dues.size,0)
+const paidUndelivered={...awaitingDelivery,pending:false,paidOn:'2026-01-02',paidAmount:2500,channel:'Cash'}
+assert.equal(calc([paidUndelivered]).dues.size,0)
+const deliveredLater={...awaitingDelivery,delivered:true,deliveredOn:'2026-01-03'}
+assert.equal(calc([deliveredLater],'','2026-01-02').dues.size,0)
+assert.equal(calc([deliveredLater]).dues.get('ali'),2500)
+assert.throws(()=>calc([awaitingDelivery,row('Recovery',1,100,'Cash','2026-01-02')]))
+const paidBeforeDelivery={...deliveredLater,pending:false,paidOn:'2026-01-02',paidAmount:2500,channel:'Cash'}
+assert.equal(calc([paidBeforeDelivery]).dues.get('ali'),0)
+assert.throws(()=>calc([{...deliveredLater,deliveredOn:'2025-12-31'}]))
+const overpaidAcrossRecovery={...deliveredLater,pending:true,paidOn:'2026-01-05',paidAmount:1000,channel:'Cash'}
+assert.throws(()=>calc([overpaidAcrossRecovery,row('Recovery',2,1000,'Cash','2026-01-04')]))
+const paidUndeliveredOrder={...direct,date:'2026-01-05',qty:1,rate:1000,unitCost:500,pending:false,delivered:false}
+const customer=calc([deliveredLater,row('Recovery',1,500,'Cash','2026-01-04'),paidUndeliveredOrder]).customers.get('ali')
+assert.equal(customer.orders,2)
+assert.equal(customer.sales,3500)
+assert.equal(customer.paid,1500)
+assert.equal(customer.loan,2000)

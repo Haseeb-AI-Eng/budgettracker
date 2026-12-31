@@ -19,12 +19,65 @@ function productUnits(rows){
  }
  return map
 }
+function calculateLoans(rows,end){
+ const events=[],balances=new Map(),dues=new Map(),debts=new Map()
+ for(const [index,r] of rows.entries()){
+  if(r.date>end)continue
+  if(r.type==='Sale'){
+   const credit=r.mode==='Udhaar'||r.pending||r.paidOn
+   if(!credit||r.delivered===false)continue
+   const deliveryDate=r.deliveredOn||r.date
+   if(deliveryDate>end)continue
+   const amount=r.qty*r.rate,paid=r.paidOn&&r.paidOn<=end?r.paidAmount:0
+   const paidBeforeDelivery=r.paidOn&&r.paidOn<=deliveryDate?paid:0
+   const person=r.customer.trim().toLowerCase()
+   events.push({date:deliveryDate,priority:0,type:'delivery',index,person,amount:amount-paidBeforeDelivery})
+   if(r.paidOn&&r.paidOn>deliveryDate&&r.paidOn<=end)
+    events.push({date:r.paidOn,priority:1,type:'payment',index,person,amount:paid})
+  }else if(r.type==='Recovery'&&!r.pending){
+   const date=r.paidOn||r.date
+   if(date<=end)events.push({date,priority:2,type:'recovery',index,person:r.customer.trim().toLowerCase(),amount:r.qty*r.rate,mode:r.mode})
+  }
+ }
+ events.sort((a,b)=>a.date.localeCompare(b.date)||a.priority-b.priority||a.index-b.index)
+ for(const event of events){
+  if(event.type==='delivery'){
+   balances.set(event.index,event.amount)
+   if(!debts.has(event.person))debts.set(event.person,[])
+   debts.get(event.person).push(event.index)
+   dues.set(event.person,(dues.get(event.person)||0)+event.amount)
+  }else if(event.type==='payment'){
+   const left=balances.get(event.index)
+   if(event.amount>left+1e-7)throw Error('Payment exceeds the outstanding balance')
+   balances.set(event.index,Math.max(0,left-event.amount))
+   dues.set(event.person,Math.max(0,(dues.get(event.person)||0)-event.amount))
+  }else{
+   if(!event.person||event.amount>(dues.get(event.person)||0)+1e-7)
+    throw Error('Payment exceeds the outstanding balance')
+   let remaining=event.amount
+   for(const id of debts.get(event.person)||[]){
+    const used=Math.min(remaining,balances.get(id))
+    balances.set(id,balances.get(id)-used)
+    remaining-=used
+    if(remaining<=0)break
+   }
+   dues.set(event.person,Math.max(0,dues.get(event.person)-event.amount))
+  }
+ }
+ return {dues,balances}
+}
+
 function calculate(rows, start='', end='9999-12-31') {
   const savedUnits=productUnits(rows)
-  const stock=new Map(), dues=new Map()
+  const stock=new Map()
   const totals={Sale:0,Purchase:0,Expense:0,Cost:0,Profit:0,Cash:0,Online:0}
-  const entries=[]
-  const debts=new Map(), balances=new Map()
+  const entries=[],customers=new Map()
+  function customerAccount(name){
+    const key=name.trim().toLowerCase()
+    if(!key)return null
+    if(!customers.has(key))customers.set(key,{key,name:name.trim(),orders:0,sales:0,paid:0,loan:0})
+    return customers.get(key)
+  }
   for(const r of rows.map((row,index)=>({...row,index})).sort((a,b)=>a.date.localeCompare(b.date))){
     const {date,type,name,qty,rate,mode,customer}=r
     if(r.time!==undefined&&(typeof r.time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))) throw Error("Check the time")
@@ -33,6 +86,9 @@ function calculate(rows, start='', end='9999-12-31') {
        typeof name!='string'||!name.trim()||typeof customer!='string'||!(qty>0&&rate>0&&Number.isFinite(rate)&&Number.isFinite(qty)&&qty*rate<1e13))
       throw Error('Check the entry')
     if(date>end) continue
+    if((r.delivered!==undefined&&typeof r.delivered!=='boolean')||
+       (r.deliveredOn!==undefined&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.deliveredOn)||r.deliveredOn<date||new Date(r.deliveredOn).toISOString().slice(0,10)!==r.deliveredOn))||
+       (r.delivered===false&&r.deliveredOn!==undefined))throw Error('Check delivery details')
     const key=name.trim().toLowerCase(), amount=qty*rate
     const unit=savedUnits.get(key)||suggestUnit(name)
     const item=stock.get(key)||{name,unit,qty:0,avg:0}
@@ -50,30 +106,24 @@ function calculate(rows, start='', end='9999-12-31') {
       cost=item.avg*qty
       item.qty=Math.max(0,item.qty-qty)
     }
-    const person=customer.trim().toLowerCase()
+    const account=type==='Sale'||type==='Recovery'?customerAccount(customer):null
     const credit=type==='Sale'&&(mode==='Udhaar'||r.pending||r.paidOn)
     if(mode==='Udhaar'&&!credit)throw Error('Check payment details')
     if(r.paidOn && (!/^\d{4}-\d{2}-\d{2}$/.test(r.paidOn)||r.paidOn<date||new Date(r.paidOn).toISOString().slice(0,10)!==r.paidOn))throw Error('Check payment date')
     if(credit){
       const paid=r.paidOn&&r.paidOn<=end?r.paidAmount:0
       if(!Number.isFinite(paid)||paid<0||paid>amount+1e-7||paid&&!['Cash','Online'].includes(r.channel))throw Error('Check payment details')
-      const left=Math.max(0,amount-paid)
-      balances.set(r.index,left)
-      if(!debts.has(person))debts.set(person,[])
-      debts.get(person).push(r.index)
-      dues.set(person,(dues.get(person)||0)+left)
       if(paid&&r.paidOn>=start)totals[r.channel]+=paid
     }
+    if(type==='Sale'&&account){
+      account.orders++
+      account.sales+=amount
+      if(r.paidOn){
+        if(r.paidOn<=end)account.paid+=r.paidAmount
+      }else if(!r.pending&&mode!=='Udhaar')account.paid+=amount
+    }
     if(type==='Recovery'&&!r.pending&&(r.paidOn||date)<=end){
-      if(!person||amount>(dues.get(person)||0)+1e-7)throw Error('Payment exceeds the outstanding balance')
-      let remaining=amount
-      for(const id of debts.get(person)||[]){
-        const used=Math.min(remaining,balances.get(id))
-        balances.set(id,balances.get(id)-used)
-        remaining-=used
-        if(remaining<=0)break
-      }
-      dues.set(person,Math.max(0,dues.get(person)-amount))
+      if(account)account.paid+=amount
       if((r.paidOn||date)>=start)totals[mode]+=amount
     }
     if(date<start) continue
@@ -85,6 +135,8 @@ function calculate(rows, start='', end='9999-12-31') {
     entries.push({...r,unit:['Purchase','Sale'].includes(type)?unit:'',amount,cost})
   }
   totals.Profit=totals.Sale-totals.Cost-totals.Expense
-  return {stock,dues,totals,entries,balances}
+  const {dues,balances}=calculateLoans(rows,end)
+  for(const [key,account] of customers)account.loan=dues.get(key)||0
+  return {stock,dues,totals,entries,balances,customers}
 }
 if(typeof module!=='undefined') module.exports=calculate

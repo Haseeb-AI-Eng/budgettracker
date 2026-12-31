@@ -4,7 +4,7 @@ A Roman Urdu shop ledger for Pakistani retailers. Plain HTML, CSS and JavaScript
 
 ## Selling
 
-Enter product, quantity, selling price and cost per unit. Select Cash or Online. Every new record starts Pending. Click Done when paid. This counts the sale and margin on the entry date and records receipts on the payment date. Pending reverses this. New sales do not need a stock entry. Older inventory and expense records remain in backups and historical calculations. Older credit sales retain their original accrual accounting.
+Enter the client or customer name, product, quantity, selling price and cost per unit. A client name is required and is shown alongside each sale in the sales ledger. Select the delivery and payment statuses independently for each order; both must be chosen. An unpaid order is counted in the customer's outstanding loan only after delivery, while a paid order can remain undelivered. Delivered unpaid orders add to that customer's loan balance from the delivery date. Older orders without delivery details are treated as delivered on their sale date. The Customers directory opens a separate customer page with order history, total paid, and outstanding loan. Select Cash or Online as the payment method. New sales do not need a stock entry. Older inventory and expense records remain in backups and historical calculations. Older credit sales retain their original accrual accounting.
 
 ## Cloud and mobile
 

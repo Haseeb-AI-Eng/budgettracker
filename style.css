@@ -44,6 +44,14 @@ output:empty{display:none}
 #cards article:first-child span{color:#deeee7}
 #cards article:first-child span:before{background:var(--lime)}
 #cards b{display:block;font-weight:600;letter-spacing:-1px;font-size:clamp(23px,2.25vw,34px);overflow-wrap:anywhere;margin-top:14px}
+#customerCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}
+#customerCards article{padding:20px}
+#customerCards span{color:var(--muted);font-size:13px;font-weight:600}
+#customerCards b{display:block;margin-top:8px;font-size:clamp(20px,2vw,29px);overflow-wrap:anywhere}
+.backLink,table a{color:#145640;font-weight:600;text-decoration:none}
+.backLink:hover,table a:hover{text-decoration:underline}
+.customerHeading{margin-top:16px}
+.customerPanel{margin-top:16px}
 .strip{padding:18px 3px}
 #summary{font-size:13px;flex-wrap:wrap;color:var(--muted)}
 #summary b{color:var(--ink);margin-right:8px}
@@ -63,21 +71,24 @@ label input,label select{width:100%;font-weight:400}
 .tools{margin:17px 0}
 .tools input{flex:1}
 table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}
-td,th{padding:13px 7px;border-bottom:1px solid #edf0ed;overflow-wrap:anywhere}
+td,th{padding:13px 7px;border-bottom:1px solid #edf0ed;overflow-wrap:break-word;word-break:normal}
+td{overflow-wrap:anywhere}
 td:first-child{white-space:pre-line}
-th{font-weight:500;color:var(--muted);background:#f5f7f6}
-td:nth-child(2),#history td:nth-child(5){font-weight:600}
+th{font-weight:500;color:var(--muted);background:#f5f7f6;white-space:nowrap}
+td:nth-child(2),#history td:nth-child(6){font-weight:600}
 td:last-child,th:last-child{text-align:right}
-.paymentState{display:grid;grid-template-columns:auto auto;gap:4px;justify-content:end}
-.paymentState button{font-size:12px;padding:5px 8px;min-height:36px;white-space:nowrap;color:#657670}
-.received[aria-pressed=true]{background:#dcf5e8;border-color:#c1e6d6;color:#006045}
-.waiting[aria-pressed=true]{background:#fff1d4;border-color:#f3dfb4;color:#855004}
-.paymentState small{grid-column:1/-1;font-size:12px;color:#915a13}
+.orderStatus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:230px}
+.statusGroup{display:grid;gap:4px;font-size:11px;color:var(--muted);min-width:0}
+.statusGroup select{width:100%;min-height:36px;padding:6px 22px 6px 8px;font-size:14px}
+.orderStatus .editSale{grid-column:1/-1;justify-self:end}
+.balanceNote{grid-column:1/-1;font-size:12px;color:#915a13}
+#history,#dues,#customerDirectory,#customerOrders,#customerPayments{min-width:0;overflow-x:auto}
 .bottom{margin-top:14px}
 #undo{padding:4px;border:none;font-size:13px;color:#954539}
 .empty{text-align:center;padding:35px 12px;background:#fafbf9;border:1px dashed #d4ded6;border-radius:10px;font-size:14px;color:var(--muted)}
 #dues{margin-top:15px}
 footer{padding:25px 0}
+@media(min-width:761px){#history{overflow-x:auto}#history table{min-width:790px}}
 @media(max-width:1120px){.workspace{grid-template-columns:1fr}#entry{grid-template-columns:1fr 1fr}#entry h2,#msg{grid-column:1/-1}#cards article{padding:16px}}
 @media(max-width:760px){
 header>div{flex-wrap:wrap;gap:4px;justify-content:space-between;padding-block:12px}
@@ -86,8 +97,9 @@ nav>*{flex:1;padding:7px 4px}
 #day{flex:1.6}
 #clock{border:0}
 main{padding-top:20px}
-#cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:15px}
+#cards,#customerCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:15px}
 #cards article{padding:14px}
+#customerCards article{padding:14px}
 #cards b{font-size:21px;margin-top:9px}
 #cards span{font-size:13px}
 #entry{grid-template-columns:100%}
@@ -95,12 +107,14 @@ form,article{padding:15px}
 input,select{font-size:16px;padding:8px}
 #summary{gap:6px}
 #summary span{display:none}
-#history table,#history tbody,#history tr,#history td{display:block}
-#history tr:first-child{display:none}
-#history tr{padding:14px 0;border-top:1px solid var(--line)}
-#history td{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:right;padding:5px 0;border:0}
-#history td:before{content:attr(data-label);color:var(--muted);font-weight:400;flex-shrink:0}
-.paymentState button{min-height:44px}
+#history table,#history tbody,#history tr,#history td,#customerOrders table,#customerOrders tbody,#customerOrders tr,#customerOrders td,#customerPayments table,#customerPayments tbody,#customerPayments tr,#customerPayments td,#customerDirectory table,#customerDirectory tbody,#customerDirectory tr,#customerDirectory td{display:block}
+#history tr:first-child,#customerOrders tr:first-child,#customerPayments tr:first-child,#customerDirectory tr:first-child{display:none}
+#history tr,#customerOrders tr,#customerPayments tr,#customerDirectory tr{padding:14px 0;border-top:1px solid var(--line)}
+#history td,#customerOrders td,#customerPayments td,#customerDirectory td{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:right;padding:5px 0;border:0}
+#history td:before,#customerOrders td:before,#customerPayments td:before,#customerDirectory td:before{content:attr(data-label);color:var(--muted);font-weight:400;flex-shrink:0}
+.statusGroup select{min-height:44px;font-size:16px}
+#history td:last-child,#customerOrders td:last-child{flex-direction:column;align-items:stretch}
+#history td:last-child:before,#customerOrders td:last-child:before{align-self:flex-start}
 .tools select{max-width:45%;font-size:14px}
 }
 @media(max-width:370px){.pair{grid-template-columns:1fr}#cards b{font-size:18px}header button{font-size:13px;gap:4px}}
@@ -138,9 +152,8 @@ dialog::backdrop{background:#08282099;backdrop-filter:blur(3px)}
 #edit-quantity{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #edit-amount{font-weight:650}
 #edit-msg{color:#ac381c}
-.paymentState{grid-template-columns:auto auto auto}
-.paymentState .editSale{color:#105747;background:#eff7f2;border-color:#cdded5;min-width:36px}
-.paymentState .editSale:hover{background:#d5ecdf}
-@media(max-width:760px){.paymentState .editSale{min-width:44px}}
-@media(max-width:380px){#history td:last-child{flex-wrap:wrap}.paymentState{margin-left:auto}}
+.orderStatus .editSale{color:#105747;background:#eff7f2;border-color:#cdded5;min-width:36px}
+.orderStatus .editSale:hover{background:#d5ecdf}
+@media(max-width:760px){.orderStatus .editSale{min-width:44px}}
+@media(max-width:380px){#history td:last-child{flex-wrap:wrap}.orderStatus{margin-left:auto}}
 #boot{min-height:100dvh;display:grid;align-content:center;justify-items:center;gap:12px;color:var(--green)}#bootText{color:var(--muted)}

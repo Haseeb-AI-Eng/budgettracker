@@ -66,59 +66,78 @@ $('importOld').onclick=async()=>{
 setInterval(()=>{if(!document.hidden&&!$('shop').hidden)refresh()},30000)
 function statusButtons(entry,balances){
  const box=document.createElement('div')
- box.className='paymentState'
+ box.className='orderStatus'
  const id=entry.index, row=rows[id]
  const left=balances.get(id)
- const pending=left===undefined?!!row.pending:left>1e-7
  const currentVersion=version
- for(const [label,wantPending] of [['✓ Done',false],['◷ Pending',true]]){
-  const button=document.createElement('button')
-  button.textContent=label
-  button.className=wantPending?'waiting':'received'
-  button.setAttribute('aria-pressed',String(pending===wantPending))
-  button.onclick=async()=>{
-    if(pending===wantPending)return
-    if(version!==currentVersion)return
-    const next={...row,pending:wantPending}
-    const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})
-    if(wantPending){
-      if(left!==undefined&&!row.paidOn)return alert('This sale has a separate payment. Mark that payment as pending first.')
-      delete next.paidOn
-      delete next.paidAmount
-      delete next.channel
-
-    }else{
-      next.paidOn=date
-      if(row.type==='Sale'){
-        next.channel=row.mode==='Online'?'Online':'Cash'
-        next.paidAmount=(row.paidAmount||0)+left
-        next.pending=false
-      }
-    }
-    try{await commit(rows.map((r,i)=>i===id?next:r))}
-    catch(err){alert(err.message)}
-  }
-  box.append(button)
+ const paymentPending=balances.has(id)?left>1e-7:!!row.pending
+ const delivered=row.delivered!==false
+ const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})
+ function addStatusGroup(title,pending,onChange){
+  const group=document.createElement('div')
+  group.className='statusGroup'
+  const label=document.createElement('small')
+  label.textContent=title
+  group.append(label)
+  const select=document.createElement('select')
+  select.setAttribute('aria-label',title+' status')
+  for(const value of ['Done','Pending'])select.add(new Option(value,value))
+  select.value=pending?'Pending':'Done'
+  select.onchange=()=>onChange(select.value==='Pending',select)
+  group.append(select)
+  return group
  }
+ box.append(addStatusGroup('Delivery',!delivered,async (pending,select)=>{
+  if(pending===!delivered||version!==currentVersion){select.value=delivered?'Done':'Pending';return}
+  const next={...row,delivered:!pending}
+  if(pending)delete next.deliveredOn
+  else next.deliveredOn=row.deliveredOn||(date<row.date?row.date:date)
+  try{await commit(rows.map((r,i)=>i===id?next:r))}
+  catch(err){select.value=delivered?'Done':'Pending';alert(err.message)}
+ }))
+ const paymentGroup=addStatusGroup('Payment',paymentPending,async (pending,select)=>{
+  if(pending===paymentPending||version!==currentVersion){select.value=paymentPending?'Pending':'Done';return}
+  const next={...row,pending}
+  if(pending){
+   if(balances.has(id)&&!row.paidOn){select.value=paymentPending?'Pending':'Done';return alert('This sale has a separate payment. Mark that payment as pending first.')}
+   delete next.paidOn
+   delete next.paidAmount
+   delete next.channel
+  }else{
+   const outstanding=balances.has(id)?left:Math.max(0,row.qty*row.rate-(row.paidAmount||0))
+   next.paidOn=date
+   next.paidAmount=(row.paidAmount||0)+outstanding
+   next.channel=row.mode==='Online'?'Online':'Cash'
+   next.pending=false
+  }
+  try{await commit(rows.map((r,i)=>i===id?next:r))}
+  catch(err){select.value=paymentPending?'Pending':'Done';alert(err.message)}
+ })
+ if(left>1e-7){
+  const note=document.createElement('small')
+  note.className='balanceNote'
+  note.textContent='Balance '+money(left)
+  paymentGroup.append(note)
+ }
+ box.append(paymentGroup)
  const edit=document.createElement('button')
  edit.type='button'
  edit.className='editSale'
  edit.title='Edit sale'
  edit.setAttribute('aria-label','Edit sale: '+englishProduct(row.name))
  edit.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L21 6a2.83 2.83 0 0 0-4-4L4 15zM13 20h8"/></svg>'
- edit.onclick=()=>openEditor(entry,currentVersion)
+ edit.onclick=()=>openEditor(entry,currentVersion,balances)
  box.append(edit)
- if(left>1e-7){
-   const note=document.createElement('small')
-   note.textContent='Balance '+money(left)
-   box.append(note)
- }
  return box
 }
 function table(id,heads,data){
  const node=$(id)
  node.replaceChildren()
- if(!data.length){node.className='empty';node.textContent=id==='dues'?'No outstanding payments':$('search').value||$('filter').selectedIndex?'No matching sales':'No sales for this period';return}
+ if(!data.length){
+  node.className='empty'
+  node.textContent={dues:'No outstanding loans',customerDirectory:'No customers yet',customerOrders:'No orders for this customer',customerPayments:'No loan payments recorded'}[id]||($('search').value||$('filter').selectedIndex?'No matching sales':'No sales for this period')
+  return
+ }
  node.className=''
  const t=document.createElement('table')
  for(const [i,line] of [heads,...data].entries()){
@@ -133,6 +152,12 @@ function table(id,heads,data){
    }
  }
  node.append(t)
+}
+function customerLink(customer){
+ const link=document.createElement('a')
+ link.href='#customer='+encodeURIComponent(customer.key)
+ link.textContent=customer.name
+ return link
 }
 function render(){
  let start=$('day').value||today,end=start
@@ -154,17 +179,62 @@ function render(){
  $('day').disabled=p==='Sab'
  const {totals:t,entries,stock,dues}=calculate(rows,start,end)
  const metrics=[t.Profit,t.Sale,t.Cost,[...dues.values()].reduce((a,b)=>a+b,0)]
- $('cards').innerHTML=['Net profit','Total sales','Total cost','Pending'].map((s,i)=>'<article><span>'+s+'</span><b>'+money(metrics[i])+'</b></article>').join('')
+ $('cards').innerHTML=['Net profit','Total sales','Total cost','Customer loans'].map((s,i)=>'<article><span>'+s+'</span><b>'+money(metrics[i])+'</b></article>').join('')
  $('summary').innerHTML='<span>Received</span> Cash <b>'+money(t.Cash)+'</b> Online <b>'+money(t.Online)+'</b>'
- const {balances}=calculate(rows)
+ const all=calculate(rows,'',today)
+ const {balances,customers}=all
  const query=$('search').value.trim().toLowerCase()
- const sales=entries.filter(r=>r.type==='Sale'&&(englishProduct(r.name)+' '+r.name+' '+r.customer).toLowerCase().includes(query)&&(!$('filter').selectedIndex||$('filter').value===((balances.get(r.index)||0)>1e-7?'Pending':'Done')))
+ const sales=entries.filter(r=>r.type==='Sale'&&(englishProduct(r.name)+' '+r.name+' '+r.customer).toLowerCase().includes(query)&&(!$('filter').selectedIndex||$('filter').value===(balances.has(r.index)?(balances.get(r.index)>1e-7?'Pending':'Done'):(r.pending?'Pending':'Done'))))
  $('count').textContent=sales.length+' '+(sales.length===1?'sale':'sales')
- table('history',['Date / Time','Product','Qty × Rate','Payment','Total','Status'],sales.reverse().map(r=>[stamp(r),englishProduct(r.name)+(r.customer?' / '+r.customer:''),r.qty+' '+r.unit+' × '+r.rate,r.channel||(r.mode==='Udhaar'?'Credit':r.mode),money(r.amount),statusButtons(r,balances)]))
- table('dues',['Customer','Balance'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[k||'Unnamed',money(v)]))
+ table('history',['Date / Time','Product','Client','Qty × Rate','Method','Total','Status'],sales.reverse().map(r=>[stamp(r),englishProduct(r.name),customers.get(r.customer.trim().toLowerCase())?customerLink(customers.get(r.customer.trim().toLowerCase())):'—',r.qty+' '+r.unit+' × '+r.rate,r.channel||(r.mode==='Udhaar'?'Credit':r.mode),money(r.amount),statusButtons(r,balances)]))
+ table('dues',['Customer','Outstanding loan'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[customers.has(k)?customerLink(customers.get(k)):k||'Unnamed',money(v)]))
+ table('customerDirectory',['Customer','Orders','Total paid','Loan balance'],[...customers.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[customerLink(c),c.orders,money(c.paid),money(c.loan)]))
  $('items').replaceChildren(...[...new Set(rows.filter(r=>['Sale','Purchase'].includes(r.type)).map(r=>englishProduct(r.name)))].map(n=>new Option(n,n)))
  $('undo').disabled=rows.at(-1)?.type!=='Sale'
+ renderCustomerPage(all)
 }
+function renderCustomerPage(summary=calculate(rows,'',today)){
+ const key=new URLSearchParams(location.hash.slice(1)).get('customer')?.trim().toLowerCase()
+ if(!key){
+  $('dashboardPage').hidden=false
+  $('customerPage').hidden=true
+  return
+ }
+ $('dashboardPage').hidden=true
+ $('customerPage').hidden=false
+ const customer=summary.customers.get(key)
+ $('customerName').textContent=customer?customer.name:'Customer not found'
+ if(!customer){
+  $('customerCards').replaceChildren()
+  table('customerOrders',['Date / Time','Product','Order total','Paid to date','Loan balance','Status'],[])
+  table('customerPayments',['Date / Time','Activity','Amount','Method','Status'],[])
+  return
+ }
+ const cards=[
+  ['Orders',customer.orders.toLocaleString()],
+  ['Total order value',money(customer.sales)],
+  ['Total paid',money(customer.paid)],
+  ['Outstanding loan',money(customer.loan)]
+ ]
+ $('customerCards').replaceChildren(...cards.map(([label,value])=>{
+  const card=document.createElement('article')
+  const title=document.createElement('span')
+  title.textContent=label
+  const total=document.createElement('b')
+  total.textContent=value
+  card.append(title,total)
+  return card
+ }))
+ const orders=summary.entries.filter(r=>r.type==='Sale'&&r.customer.trim().toLowerCase()===key).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index)
+ table('customerOrders',['Date / Time','Product','Order total','Paid to date','Loan balance','Status'],orders.map(r=>{
+  const loan=summary.balances.get(r.index)||0
+  const paid=summary.balances.has(r.index)?Math.max(0,r.amount-loan):r.paidOn?(r.paidOn<=today?r.paidAmount||0:0):!r.pending&&r.mode!=='Udhaar'?r.amount:r.paidAmount||0
+  return [stamp(r),englishProduct(r.name),money(r.amount),money(paid),money(loan),statusButtons(r,summary.balances)]
+ }))
+ const payments=rows.map((row,index)=>({...row,index})).filter(r=>r.type==='Recovery'&&r.customer.trim().toLowerCase()===key).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index)
+ table('customerPayments',['Date / Time','Activity','Amount','Method','Status'],payments.map(r=>[stamp({...r,date:r.paidOn||r.date}),'Loan repayment',money(r.qty*r.rate),r.mode,r.pending?'Pending':'Done']))
+}
+window.addEventListener('hashchange',()=>renderCustomerPage())
 for(const u of units)$('unit').add(new Option(u,u))
 let lastProduct=null
 function update(){
@@ -198,14 +268,16 @@ $('entry').onsubmit=async e=>{
  e.preventDefault()
  try{
  const date=$('date').value
- await commit([...rows,{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:'Sale',direct:true,pending:true,unitCost:+$('cost').value,name:englishProduct($('item').value.trim()),unit:$('qty').disabled?undefined:$('unit').value,qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:$('customer').disabled?'':$('customer').value.trim()}])
+ const delivered=$('deliveryStatus').value==='Done'
+ await commit([...rows,{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:'Sale',direct:true,pending:$('paymentStatus').value==='Pending',delivered,...(delivered?{deliveredOn:date}:{}),unitCost:+$('cost').value,name:englishProduct($('item').value.trim()),unit:$('qty').disabled?undefined:$('unit').value,qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:$('customer').disabled?'':$('customer').value.trim()}])
  delete $('time').dataset.manual;tick()
  $('search').value='';$('filter').selectedIndex=0
  $('day').value=date
  $('cost').value=$('rate').value=$('customer').value=''
+ $('deliveryStatus').value=$('paymentStatus').value=''
  $('qty').value=1
  update();render()
- $('msg').textContent='Sale saved as pending.'
+ $('msg').textContent='Order saved.'
  }catch(err){$('msg').textContent=err.message}
 }
 $('search').oninput=$('filter').onchange=render
@@ -249,8 +321,9 @@ $('pass').oninput=()=>{$('error').textContent=''}
 
 
 
-function openEditor(entry,revision){
+function openEditor(entry,revision,balances){
  const source=rows[entry.index]
+ const paymentPending=balances.has(entry.index)?balances.get(entry.index)>1e-7:!!source.pending
  const dialog=document.createElement('dialog')
  dialog.setAttribute('aria-label','Edit sale')
  const form=$('entry').cloneNode(true)
@@ -271,7 +344,8 @@ function openEditor(entry,revision){
  for(const [key,value] of Object.entries({
   date:source.date,time:source.time||'',item:englishProduct(source.name),qty:source.qty,
   rate:source.rate,cost:source.direct?source.unitCost:entry.cost/source.qty,
-  mode:source.channel||source.mode,customer:source.customer,unit:entry.unit
+  mode:source.channel||source.mode,customer:source.customer,unit:entry.unit,
+  deliveryStatus:source.delivered===false?'Pending':'Done',paymentStatus:paymentPending?'Pending':'Done'
  }))get(key).value=value
  get('time').required=!!source.time
  get('date').max=source.paidOn||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})
@@ -302,15 +376,35 @@ function openEditor(entry,revision){
    submit.disabled=cancel.disabled=true
    try{
      if(version!==revision)throw Error('This record changed. Cancel and reopen the editor.')
+     const date=get('date').value
+     const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})
+     const delivered=get('deliveryStatus').value==='Done'
+     const pending=get('paymentStatus').value==='Pending'
      const sale={...source,date:get('date').value,time:get('time').value||undefined,
       name:get('item').value.trim()===englishProduct(source.name)?source.name:englishProduct(get('item').value.trim()),qty:+get('qty').value,rate:+get('rate').value,
-      unit:get('unit').value,customer:get('customer').value.trim()}
+      unit:get('unit').value,customer:get('customer').value.trim(),delivered,pending}
+     if(delivered){
+       const deliveryDate=source.delivered===false?today:source.deliveredOn||source.date
+       sale.deliveredOn=deliveryDate<date?date:deliveryDate<today?deliveryDate:today
+     }else delete sale.deliveredOn
      if(source.direct)sale.unitCost=+get('cost').value
      if(source.mode!=='Udhaar')sale.mode=get('mode').value
-     if(source.paidOn){
-       sale.channel=get('mode').value
+     if(pending&&!paymentPending){
+       if(balances.has(entry.index)&&!source.paidOn)throw Error('This sale has a separate payment. Mark that payment as pending first.')
+       delete sale.paidOn
+       delete sale.paidAmount
+       delete sale.channel
+     }else if(!pending&&paymentPending){
+       const oldAmount=source.qty*source.rate
+       const outstanding=balances.has(entry.index)?balances.get(entry.index):Math.max(0,oldAmount-(source.paidAmount||0))
+       sale.paidOn=today
+       sale.paidAmount=(source.paidAmount||0)+outstanding+(sale.qty*sale.rate-oldAmount)
+       sale.channel=get('mode').value==='Online'?'Online':'Cash'
+       if(sale.paidAmount<0||sale.paidAmount>sale.qty*sale.rate)throw Error('Check the amount already received.')
+     }else if(source.paidOn){
        sale.paidAmount=source.paidAmount+(sale.qty*sale.rate-source.qty*source.rate)
        if(sale.paidAmount<0)throw Error('Total is below the amount already received.')
+       sale.channel=get('mode').value
      }
      await commit(rows.map((r,i)=>i===entry.index?sale:r))
      $('day').value=sale.date
