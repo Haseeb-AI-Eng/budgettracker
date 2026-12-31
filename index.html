@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10372f"><title>Dukaan | Sales dashboard</title><link rel="stylesheet" href="style.css"></head><body>
-<form id="login"><div class="cover"><strong><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c9f58e"/><path d="M9 8h9a10 10 0 0 1 0 20H9v-6h9a4 4 0 0 0 0-8H9zM9 16h8v4H9z" fill="#143a32"/></svg>Dukaan</strong><div class="tagline">Apni dukaan.<br><em>Apna hisaab.</em></div><svg class="storefront" viewBox="0 0 460 300" aria-hidden="true">
+<form id="login"><div class="cover"><strong><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c9f58e"/><path d="M9 8h9a10 10 0 0 1 0 20H9v-6h9a4 4 0 0 0 0-8H9zM9 16h8v4H9z" fill="#143a32"/></svg>Dukaan</strong><div class="tagline">Your shop.<br><em>Your numbers.</em></div><svg class="storefront" viewBox="0 0 460 300" aria-hidden="true">
 <defs>
 <pattern id="fruit" width="14" height="13" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="6" fill="#ffb364"/><path d="M6 4q2-6 6-3" stroke="#286453" stroke-width="2"/></pattern>
 <g id="plant"><path fill="#7aba80" d="M0 0Q-40-6-36-47Q-7-38 0 0M0 0Q-12-67 8-75Q27-41 0 0M0 0Q8-44 39-47Q36-12 0 0"/><path fill="#e79b64" d="M-22-5h44l-6 36h-32z"/><rect x="-25" y="-6" width="50" height="9" rx="3" fill="#ffd098"/></g>
@@ -22,33 +22,31 @@
 <use href="#crate" x="116" y="222"/><use href="#crate" x="199" y="222"/><use href="#plant" x="65" y="245"/><use href="#plant" transform="translate(388 252) scale(.8)"/>
 <path fill="#fff0ca" d="M298 218q24-15 47 0l-4 9q30 51 3 51h-45q-28 0 3-51z"/><path stroke="#b27944" stroke-width="5" d="M300 228h43"/><ellipse cx="322" cy="255" rx="13" ry="11" fill="#82af71"/>
 </svg></div>
-<div class="signin"><h1>Welcome back</h1><p>Dashboard kholne ke liye login karein.</p>
+<div class="signin"><h1>Welcome back</h1><p>Log in to view your dashboard.</p>
 <label for="pass">Password</label>
 <div class="secret"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg><input id="pass" type="password" autocomplete="current-password" placeholder="Enter password" required><button id="reveal" type="button" aria-label="Show password" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg></button></div>
 <button class="primary">Login <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><output id="error" role="alert"></output>
 </div></form>
 <div id="shop" hidden><header><div><strong><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c9f58e"/><path d="M9 8h9a10 10 0 0 1 0 20H9v-6h9a4 4 0 0 0 0-8H9zM9 16h8v4H9z" fill="#143a32"/></svg>Dukaan</strong><span id="clock"></span><nav>
 <button id="save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Backup</button><button id="load"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>Restore</button><button id="logout"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>Logout</button><input hidden type=file id="file" accept=".json"></nav></div></header>
-<main><button id="importOld" hidden>Purana browser record import karein</button>
+<main><button id="importOld" hidden>Import browser records</button>
 <div class="line"><div><h1>Sales overview</h1><small id="range"></small></div><nav><select id="period" aria-label="Report period"><option value="Din">Daily</option><option value="Hafta">Weekly</option><option value="Mahina">Monthly</option><option value="Sab">All time</option></select><input type=date id="day" aria-label="Report date"></nav></div>
 <section id="cards"></section>
 <div class="line strip"><div id="summary"></div><small id="sync" role="status"></small></div>
 <nav class="jump"><a href="#entry">New sale</a><a href="#ledger">Sales ledger</a><a href="#pending">Pending</a></nav><section class="workspace"><form id="entry"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> New sale</h2>
 <div class="pair">
-<label>Tareekh<input required type=date id="date"></label><label>Waqt · Pakistan<input required type=time id="time"></label>
+<label>Date<input required type=date id="date"></label><label>Time · Pakistan<input required type=time id="time"></label>
 </div>
-<label id="product">Product<input id="item" list="items" placeholder="Chawal" required></label><datalist id="items"></datalist>
-<div id="quantity"><label>Quantity<input required inputmode=decimal type=number min=".001" step=".001" id="qty" value="1"></label><label>Unit<select id="unit" required><option value="">Chunein</option></select></label></div>
+<label id="product">Product<input id="item" list="items" placeholder="Rice" required></label><datalist id="items"></datalist>
+<div id="quantity"><label>Quantity<input required inputmode=decimal type=number min=".001" step=".001" id="qty" value="1"></label><label>Unit<select id="unit" required><option value="">Select</option></select></label></div>
 
 <div class="pair"><label><span id="price"></span><input required inputmode=decimal type=number min=".01" step=".01" id="rate" placeholder="Rs 0"></label>
 <label><span id="costLabel"></span><input id="cost" type="number" inputmode="decimal" min="0" step=".01" placeholder="Rs 0" required></label></div>
 <div class="pair"><label>Payment<select id="mode"><option>Cash</option><option>Online</option></select></label><label id="person">Customer<input id="customer" placeholder="Optional"></label></div>
 <div id="amount"></div><button class="primary">Save as pending <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><output id="msg" role="status"></output></form>
 <aside><article id="ledger"><div class="line"><h2>Sales ledger</h2><span id="count"></span></div>
-<div class="tools"><input type="search" id="search" placeholder="Product ya customer" aria-label="Search sales"><select id="filter" aria-label="Payment status"><option>All payments</option><option>Pending</option><option>Done</option></select></div>
-<div id="history"></div><div class="line bottom"><small>Payment milne par Done dabayein.</small><button id="undo">Aakhri sale hataein</button></div></article>
+<div class="tools"><input type="search" id="search" placeholder="Product or customer" aria-label="Search sales"><select id="filter" aria-label="Payment status"><option>All payments</option><option>Pending</option><option>Done</option></select></div>
+<div id="history"></div><div class="line bottom"><small>Select Done when payment arrives.</small><button id="undo">Remove last sale</button></div></article>
 <article id="pending"><h2>Pending payments</h2><div id="dues"></div></article></aside></section>
-<footer>Online payment apne bank mein confirm karein. Roz backup lein.</footer></main></div>
+<footer>Confirm online payments with your bank. Back up your records daily.</footer></main></div>
 <script src="ledger.js"></script><script src="app.js"></script></body></html>
-
-
