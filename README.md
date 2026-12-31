@@ -2,16 +2,9 @@
 
 A Roman Urdu shop ledger for Pakistani retailers. Plain HTML, CSS and JavaScript. No server or packages required.
 
-## Daily workflow
+## Selling
 
-1. Enter opening stock as Kharidari with its original unit cost. Keep one unit per product, e.g. Chawal (kg). Record purchases before sales on the same date.
-2. Choose Bikri, select an existing product and enter quantity and selling rate. Confirm Cash or Online manually, or choose Udhaar and enter a unique customer name or phone.
-3. Record operating costs under Kharcha. Use Wasooli for customer repayments with the same customer identifier.
-4. Select a date and Din, Hafta (Monday through Sunday), Mahina or Sab. Inventory and receivables show closing balances. Undo removes the last entry entered.
-
-## Accounting
-
-Net profit = sales including credit sales minus weighted average cost of units sold minus expenses. Buying inventory changes its value and quantity. Collections count toward receipts only. Cash and Online display incoming receipts, not account balances. Figures are shown in PKR rounded to two decimals. Supplier credit, bank integration, tax filing and returns are outside this version.
+Enter product, quantity, selling price and cost per unit. Select Cash or Online. Every new record starts Pending. Click Done when paid. This counts the sale and margin on the entry date and records receipts on the payment date. Pending reverses this. New sales do not need a stock entry. Older inventory and expense records remain in backups and historical calculations. Older credit sales retain their original accrual accounting.
 
 ## Cloud and mobile
 
@@ -29,4 +22,4 @@ Transactions show weekday, date and Pakistan time. The time defaults to the curr
 
 Common product names suggest a unit. Check or change it on the first entry, then use the same product name to reuse that unit. For unknown products select a unit once. Older records show suggested labels until a unit is saved. No quantities or prices are converted. Use distinct names for distinct packaging.
 
-Payment status is current even in older reports. Done records the outstanding sale amount on the day of collection. Pending reopens that amount. Separate customer recoveries apply to oldest outstanding sales first. Reverse a separate collection on its own row. Purchase and expense statuses track outgoing payments without changing costs or stock.
+Payment status is current even in older reports. Done records the outstanding sale amount on the day of collection. Pending reopens that amount. Separate customer recoveries apply to oldest outstanding sales first. Reverse a separate collection on its own row. 

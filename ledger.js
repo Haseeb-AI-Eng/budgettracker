@@ -42,7 +42,10 @@ function calculate(rows, start='', end='9999-12-31') {
       item.qty+=qty
       stock.set(key,item)
     }
-    if(type==='Sale'){
+    if(r.direct===true){
+      if(type!=='Sale'||!Number.isFinite(r.unitCost)||r.unitCost<0||!Number.isFinite(qty*r.unitCost))throw Error('Cost check karein')
+      cost=qty*r.unitCost
+    }else if(type==='Sale'){
       if(qty>item.qty+1e-9) throw Error(name+' ka stock kam hai on '+date)
       cost=item.avg*qty
       item.qty=Math.max(0,item.qty-qty)
@@ -74,8 +77,10 @@ function calculate(rows, start='', end='9999-12-31') {
       if((r.paidOn||date)>=start)totals[mode]+=amount
     }
     if(date<start) continue
-    if(type!=='Recovery') totals[type]+=amount
-    totals.Cost+=cost
+    if(!r.direct||!r.pending){
+      if(type!=='Recovery') totals[type]+=amount
+      totals.Cost+=cost
+    }
     if(type==='Sale'&&!credit) totals[mode]+=amount
     entries.push({...r,unit:['Purchase','Sale'].includes(type)?unit:'',amount,cost})
   }

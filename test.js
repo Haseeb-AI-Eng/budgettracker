@@ -27,3 +27,10 @@ assert.equal(calc(settled,'','2026-01-03').dues.get('ali'),2000)
 assert.equal(calc(settled).totals.Profit,350)
 assert.equal(calc([...rows.slice(0,4),{...rows[4],pending:true}]).dues.get('ali'),2500)
 assert.equal(calc([rows[0],{...rows[2],mode:'Cash',pending:true}]).totals.Cash,0)
+const direct={...rows[2],mode:'Cash',direct:true,unitCost:200,pending:true}
+assert.equal(calc([direct]).totals.Profit,0)
+assert.equal(calc([direct]).balances.get(0),2500)
+const done={...direct,pending:false,paidOn:direct.date,paidAmount:2500,channel:'Cash'}
+assert.equal(calc([done]).totals.Profit,500)
+assert.equal(calc([done]).totals.Cash,2500)
+assert.equal(calc([done]).balances.get(0),0)

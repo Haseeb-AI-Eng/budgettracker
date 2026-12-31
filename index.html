@@ -63,20 +63,19 @@ td:last-child{font-weight:650}
 <form id="login"><h1>▥ Dukaan</h1><p>Apni dukaan ka hisaab dekhein</p><label>Password<input id="pass" type="password" autocomplete="current-password" required></label><button class="primary">Login</button><output id="error"></output></form>
 <div id="shop" hidden><header><div><strong>◈ &nbsp;Dukaan <span id="clock"></span></strong><nav><button id="save">↓ Backup</button><button id="load">Restore</button><button id="logout">Logout</button><input hidden type=file id="file" accept=".json"></nav></div></header>
 <main><button id="importOld" hidden>Purana browser record import karein</button><small id="sync"></small>
-<div class="line"><h1>Karobar ka hisaab</h1><nav><select id="period"><option>Din</option><option>Hafta</option><option>Mahina</option><option>Sab</option></select><input type=date id="day" aria-label="Report date"></nav></div>
+<div class="line"><h1>Selling</h1><nav><select id="period"><option>Din</option><option>Hafta</option><option>Mahina</option><option>Sab</option></select><input type=date id="day" aria-label="Report date"></nav></div>
 <small id="range"></small><section id="cards"></section><div id="summary"></div>
-<section><form id="entry"><h2>Nayi entry</h2>
-<label>Entry type<select id="kind"><option value="Purchase">Kharidari</option><option value="Sale">Bikri</option><option value="Expense">Kharcha</option><option value="Recovery">Udhaar ki wasooli</option></select></label>
+<section><form id="entry"><h2>Selling</h2>
 <label>Tareekh<input required type=date id="date"></label><label>Waqt · Pakistan<input required type=time id="time"></label>
-<label id="product">Item ya kharchay ka naam<input id="item" list="items" placeholder="Chawal" required></label><datalist id="items"></datalist>
+<label id="product">Product<input id="item" list="items" placeholder="Chawal" required></label><datalist id="items"></datalist>
 <div id="quantity"><label>Quantity<input required inputmode=decimal type=number min=".001" step=".001" id="qty" value="1"></label><label>Unit<select id="unit" required><option value="">Chunein</option></select></label></div>
 <label><span id="price"></span> (Rs)<input required inputmode=decimal type=number min=".01" step=".01" id="rate"></label>
-<label>Payment<select id="mode"><option>Cash</option><option>Online</option><option>Udhaar</option></select></label>
-<label id="person">Customer ka naam / phone<input id="customer"></label>
-<div id="amount"></div><button class="primary">+ Entry save karein</button><output id="msg"></output>
-</form><aside><article><h2>Len den</h2><small>Done = bikri ki payment mil gayi ya kharcha / kharidari ada ho gayi. Status abhi ka hai.</small><div id="history"></div></article>
-<article><h2>Stock</h2><div id="stock"></div></article>
-<article><h2>Baqaya udhaar</h2><div id="dues"></div></article></aside></section>
-<button id="undo">Aakhri entry hataein</button>
+<label>Cost per unit (Rs)<input id="cost" type="number" inputmode="decimal" min="0" step=".01" required></label>
+<label>Payment<select id="mode"><option>Cash</option><option>Online</option></select></label>
+<label id="person">Customer (optional)<input id="customer"></label>
+<div id="amount"></div><button class="primary">+ Selling • Pending</button><output id="msg"></output>
+</form><aside><article><h2>Selling history</h2><small>Payment milne par Done dabayein.</small><div id="history"></div></article>
+<article><h2>Pending payments</h2><div id="dues"></div></article></aside></section>
+<button id="undo">Aakhri sale hataein</button>
 <footer>Record Neon database mein save hota hai. Roz backup lein. Online payment bank mein khud confirm karein.</footer></main></div>
 <script src="ledger.js"></script><script src="app.js"></script></html>
