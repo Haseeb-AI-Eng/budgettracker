@@ -11,11 +11,16 @@ function suggestUnit(name){
 }
 function productUnits(rows){
  const map=new Map()
- for(const r of rows){
-   if(!['Purchase','Sale'].includes(r.type)||r.unit===undefined)continue
+ for(const row of rows){
+   if(row.items!==undefined){
+     if(!Array.isArray(row.items)||row.items.length<2||row.type!=='Sale'||!row.direct||row.qty!==1||row.items.some(i=>typeof i.name!=='string'||!i.name.trim()||!units.includes(i.unit)||![i.qty,i.rate,i.unitCost].every(Number.isFinite)||i.qty<=0||i.rate<=0||i.unitCost<0)||row.items.reduce((n,i)=>n+i.qty*i.rate,0)!==row.rate||row.items.reduce((n,i)=>n+i.qty*i.unitCost,0)!==row.unitCost)throw Error('Check order items and totals')
+   }
+   for(const r of row.items||[row]){
+   if(!['Purchase','Sale'].includes(row.type)||r.unit===undefined)continue
    const key=r.name.trim().toLowerCase()
    if(!units.includes(r.unit)||(map.has(key)&&map.get(key)!==r.unit))throw Error('Check the product unit')
    map.set(key,r.unit)
+   }
  }
  return map
 }

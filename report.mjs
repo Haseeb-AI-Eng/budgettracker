@@ -41,7 +41,7 @@ export function dailyReport(data,date,calculate,product){
  for(const paid of [false,true]){
    const group=sales.filter(x=>(x.status==='Paid')===paid)
    section((paid?'Paid':'Pending and partial')+' orders ('+group.length+')',['Customer','Order / PKT','Qty x rate','Status','Total','Paid','Due'],group.map(({r,due,status})=>[
-     name(r),product(r.name)+'\n'+(r.time||'')+((r.delivered===false||r.deliveredOn>date)?'  Undelivered':''),r.qty+' '+r.unit+' x '+cash(r.rate),status,cash(r.amount),cash(r.amount-due),cash(due)]))
+     name(r),product(r.name)+'\n'+(r.time||'')+((r.delivered===false||r.deliveredOn>date)?'  Undelivered':''),(r.items||[r]).map(i=>(r.items?product(i.name)+' ':'')+i.qty+' '+i.unit+' x '+cash(i.rate)).join('\n'),status,cash(r.amount),cash(r.amount-due),cash(due)]))
  }
  section('Payments received on this date',['Customer','For','Original date','Method','Received'],receipts)
  section('Outstanding delivered loans at day end (all dates)',['Customer','Balance'],[...dues].filter(([,v])=>v>0.004).map(([id,v])=>[customers.get(id)?name({customerId:customers.get(id).id,customer:customers.get(id).name}):id||'Unnamed customer',cash(v)]))
@@ -49,7 +49,7 @@ export function dailyReport(data,date,calculate,product){
  for(let i=1;i<=count;i++){
    doc.setPage(i)
    doc.setFillColor(green).rect(0,0,596,69,'F')
-   text('Dukaan',32,31,18,true,'#c9f58e')
+   text('MadinaTraders',32,31,18,true,'#c9f58e')
    text('Daily sales & payments',32,51,10,false,'#ffffff')
    text(label,356,41,11,true,'#ffffff')
    text('PKR   /   End of day in Pakistan   /   Based on saved records',32,817,9)

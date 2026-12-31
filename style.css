@@ -160,3 +160,14 @@ dialog::backdrop{background:#08282099;backdrop-filter:blur(3px)}
 @media(max-width:760px){.orderStatus .editSale{min-width:44px}}
 @media(max-width:380px){#history td:last-child{flex-wrap:wrap}.orderStatus{margin-left:auto}}
 #boot{min-height:100dvh;display:grid;align-content:center;justify-items:center;gap:12px;color:var(--green)}#bootText{color:var(--muted)}
+
+#directoryPage #customers{margin-top:18px}
+#findClient{width:100%;margin:16px 0}
+.moreItems:empty{display:none}
+.moreItems fieldset{display:grid;gap:12px;padding:14px;margin:10px 0 0;border:1px solid var(--line);border-radius:12px;min-width:0;background:#f6faf7}
+.moreItems button{color:#973f33}
+.addLine{border:1px dashed #36856d;color:#155744}
+#customerOrders td:nth-child(2),#history td:nth-child(4){white-space:pre-line}
+#customerCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:760px){#customerCards{grid-template-columns:repeat(2,minmax(0,1fr))}header strong{font-size:19px}#login strong{font-size:17px}}
+#customerDirectory tr:not(:first-child){cursor:pointer}#customerDirectory tr:not(:first-child):hover{background:#eff7f2}

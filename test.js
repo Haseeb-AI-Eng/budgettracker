@@ -66,3 +66,14 @@ assert.equal(separateCustomers.get('C0001').paid,500)
 assert.equal(separateCustomers.get('C0002').loan,200)
 assert.equal(separateCustomers.get('C0002').paid,0)
 assert.throws(()=>calc([{...direct,customerId:'C9999'}]))
+
+{
+ const clients=['C0001','C0002'].map(customerId=>({customerId,type:'Customer',customer:'Same'}))
+ const items=[50,55].map(rate=>({name:'Sugar',qty:200,rate,unitCost:40,unit:'kg'}))
+ const order={date:'2026-12-31',name:'Sugar / Sugar',customer:'Same',customerId:'C0001',items,type:'Sale',direct:true,qty:1,rate:21000,unitCost:16000,mode:'Cash',pending:true,delivered:true}
+ const report=calc([...clients,order])
+ assert.equal(report.customers.get('C0001').loan,21000)
+ assert.equal(report.customers.get('C0002').orders,0)
+ assert.equal(calc([...clients,{...order,pending:false}]).totals.Profit,5000)
+ assert.throws(()=>calc([...clients,{...order,rate:55}]))
+}

@@ -248,11 +248,11 @@ function render(){
  const query=$('search').value.trim().toLowerCase()
  const sales=entries.filter(r=>r.type==='Sale'&&(englishProduct(r.name)+' '+r.name+' '+r.customer+' '+(r.customerId||'')).toLowerCase().includes(query)&&(!$('filter').selectedIndex||$('filter').value===(balances.has(r.index)?(balances.get(r.index)>1e-7?'Pending':'Done'):(r.pending?'Pending':'Done'))))
  $('count').textContent=sales.length+' '+(sales.length===1?'sale':'sales')
- table('history',['Date / Time','Product','Client','Qty × Rate','Method','Total','Status'],sales.reverse().map(r=>[stamp(r),englishProduct(r.name),customers.get(r.customerId||r.customer.trim().toLowerCase())?customerLink(customers.get(r.customerId||r.customer.trim().toLowerCase())):'—',r.qty+' '+r.unit+' × '+r.rate,r.channel||(r.mode==='Udhaar'?'Credit':r.mode),money(r.amount),statusButtons(r,balances)]))
+ table('history',['Date / Time','Product','Client','Qty × Rate','Method','Total','Status'],sales.reverse().map(r=>[stamp(r),r.items?r.items.map(i=>i.name).join(' / '):englishProduct(r.name),customers.get(r.customerId||r.customer.trim().toLowerCase())?customerLink(customers.get(r.customerId||r.customer.trim().toLowerCase())):'—',r.items?orderDetails(r):r.qty+' '+r.unit+' × '+r.rate,r.channel||(r.mode==='Udhaar'?'Credit':r.mode),money(r.amount),statusButtons(r,balances)]))
  table('dues',['Customer','Outstanding loan'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[customers.has(k)?customerLink(customers.get(k)):k||'Unnamed',money(v)]))
- table('customerDirectory',['ID','Customer','Orders','Total paid','Loan balance'],[...customers.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).map(c=>[c.id,customerLink(c,false),c.orders,money(c.paid),money(c.loan)]))
+ table('customerDirectory',['ID','Customer','Orders','Total paid','Pending (not delivered)','Loan balance'],[...customers.values()].filter(c=>(c.name+' '+c.id).toLowerCase().includes($('findClient').value.trim().toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).map(c=>[c.id,customerLink(c,false),c.orders,money(c.paid),money(Math.max(0,c.sales-c.paid-c.loan)),money(c.loan)]))
  fillCustomerSelect($('customerId'),$('customerId').value)
- $('items').replaceChildren(...[...new Set(rows.filter(r=>['Sale','Purchase'].includes(r.type)).map(r=>englishProduct(r.name)))].map(n=>new Option(n,n)))
+ $('items').replaceChildren(...[...new Set(rows.filter(r=>['Sale','Purchase'].includes(r.type)).flatMap(r=>(r.items||[r]).map(i=>englishProduct(i.name))))].map(n=>new Option(n,n)))
  const undoIndex=lastTransactionIndex()
  $('undo').disabled=undoIndex<0||rows[undoIndex].type!=='Sale'
  renderCustomerPage(all)
@@ -265,8 +265,9 @@ function fillCustomerSelect(select,selectedId=''){
 }
 function renderCustomerPage(summary=calculate(rows,'',today)){
  const key=new URLSearchParams(location.hash.slice(1)).get('customer')?.trim()
+ $('directoryPage').hidden=location.hash!=='#customers'
  if(!key){
-  $('dashboardPage').hidden=false
+  $('dashboardPage').hidden=!$('directoryPage').hidden
   $('customerPage').hidden=true
   return
  }
@@ -277,7 +278,7 @@ function renderCustomerPage(summary=calculate(rows,'',today)){
  $('customerIdLabel').textContent=customer?customer.id:''
  if(!customer){
   $('customerCards').replaceChildren()
-  table('customerOrders',['Date / Time','Product','Order total','Paid to date','Loan balance','Status'],[])
+  table('customerOrders',['Date / Time','Product','Order total','Paid to date','Unpaid','Loan balance','Status'],[])
   table('customerPayments',['Date / Time','Activity','Amount','Method','Status'],[])
   return
  }
@@ -285,7 +286,8 @@ function renderCustomerPage(summary=calculate(rows,'',today)){
   ['Orders',customer.orders.toLocaleString()],
   ['Total order value',money(customer.sales)],
   ['Total paid',money(customer.paid)],
-  ['Outstanding loan',money(customer.loan)]
+  ['Pending (not delivered)',money(Math.max(0,customer.sales-customer.paid-customer.loan))],
+   ['Outstanding loan',money(customer.loan)],['Total unpaid',money(Math.max(0,customer.sales-customer.paid))]
  ]
  $('customerCards').replaceChildren(...cards.map(([label,value])=>{
   const card=document.createElement('article')
@@ -297,17 +299,62 @@ function renderCustomerPage(summary=calculate(rows,'',today)){
   return card
  }))
  const orders=summary.entries.filter(r=>r.type==='Sale'&&(r.customerId||r.customer.trim().toLowerCase())===key).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index)
- table('customerOrders',['Date / Time','Product','Order total','Paid to date','Loan balance','Status'],orders.map(r=>{
+ table('customerOrders',['Date / Time','Product','Order total','Paid to date','Unpaid','Loan balance','Status'],orders.map(r=>{
   const loan=summary.balances.get(r.index)||0
   const paid=summary.balances.has(r.index)?Math.max(0,r.amount-loan):r.paidOn?(r.paidOn<=today?r.paidAmount||0:0):!r.pending&&r.mode!=='Udhaar'?r.amount:r.paidAmount||0
-  return [stamp(r),englishProduct(r.name),money(r.amount),money(paid),money(loan),statusButtons(r,summary.balances)]
+  return [stamp(r),orderDetails(r),money(r.amount),money(paid),money(Math.max(0,r.amount-paid)),money(loan),statusButtons(r,summary.balances)]
  }))
  const payments=rows.map((row,index)=>({...row,index})).filter(r=>r.type==='Recovery'&&(r.customerId||r.customer.trim().toLowerCase())===key).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index)
  table('customerPayments',['Date / Time','Activity','Amount','Method','Status'],payments.map(r=>[stamp({...r,date:r.paidOn||r.date}),'Loan repayment',money(r.qty*r.rate),r.mode,r.pending?'Pending':'Done']))
 }
-window.addEventListener('hashchange',()=>renderCustomerPage())
+window.addEventListener('hashchange',()=>{renderCustomerPage();window.scrollTo(0,0)})
 for(const u of units)$('unit').add(new Option(u,u))
 let lastProduct=null
+$('findClient').oninput=render
+function orderDetails(row){
+ return (row.items||[row]).map(i=>englishProduct(i.name)+' · '+i.qty+' '+(i.unit||'')+' × '+money(i.rate)).join('\n')
+}
+function setupItems(form,preview,initial=[]){
+ const list=form.querySelector('.moreItems'),add=form.querySelector('.addLine')
+ list.replaceChildren()
+ function append(item={}){
+   const el=document.createElement('fieldset')
+   el.innerHTML='<label>Product<input class="product" list="items" required></label><div class="pair"><label>Quantity<input type="number" min=".001" step=".001" class="qty" required></label><label>Unit<select class="unit" required><option value="">Select</option></select></label></div><div class="pair"><label>Selling price<input type="number" min=".01" step=".01" class="rate" required></label><label>Purchase price<input type="number" min="0" step=".01" class="cost" required></label></div><div class="line"><b></b><button type="button">Remove item</button></div>'
+   const field=k=>el.querySelector('.'+k)
+   for(const u of units)field('unit').add(new Option(u,u))
+   for(const k of ['qty','unit','rate','product','cost'])field(k).value=({qty:item.qty||1,unit:item.unit,product:item.name,cost:item.unitCost,rate:item.rate})[k]??''
+   el.read=()=>({name:englishProduct(field('product').value.trim()),unit:field('unit').value,qty:+field('qty').value,rate:+field('rate').value,unitCost:+field('cost').value})
+   el.oninput=e=>{
+     if(e.target===field('product')){
+       const name=el.read().name.toLowerCase()
+       const fixed=productUnits(rows).get(name)
+       field('unit').value=fixed||suggestUnit(name)
+       field('unit').disabled=!!fixed
+     }
+   }
+   el.querySelector('button').onclick=()=>{el.remove();preview()}
+   list.append(el)
+   return field('product')
+ }
+ for(const item of initial)append(item)
+ add.onclick=()=>{append().focus();preview()}
+}
+function extras(form){
+ return Array.from(form.querySelector('.moreItems').children,el=>{
+  const i=el.read()
+  el.querySelector('b').textContent=money(i.qty*i.rate)
+  return i
+ })
+}
+function addItems(form,row){
+ const more=extras(form)
+ delete row.items
+ if(!more.length)return row
+ const {name,unit,qty,rate,unitCost}=row
+ const items=[{name,unit,qty,rate,unitCost},...more]
+ return Object.assign(row,{items,name:items.map(i=>i.name).join(' / '),qty:1,unit:undefined,rate:items.reduce((n,i)=>n+i.qty*i.rate,0),unitCost:items.reduce((n,i)=>n+i.qty*i.unitCost,0)})
+}
+setupItems($('entry'),update)
 function update(){
  const unit=true
  const name=$('item').value.trim().toLowerCase()
@@ -319,7 +366,7 @@ function update(){
  const suffix=' / '+($('unit').value||'unit')
  $('price').textContent='Selling price'+suffix
  $('costLabel').textContent='Purchase price'+suffix
- $('amount').innerHTML='<span>Total</span><b>'+money(+$('qty').value*+$('rate').value)+'</b>'
+ $('amount').innerHTML='<span>Total</span><b>'+money(+$('qty').value*+$('rate').value+extras($('entry')).reduce((n,i)=>n+i.qty*i.rate,0))+'</b>'
 }
 async function commit(next){
  if(busy)throw Error('Sync in progress. Please try again.')
@@ -353,7 +400,8 @@ $('entry').onsubmit=async e=>{
  const delivered=$('deliveryStatus').value==='Done'
  const customer=rows.find(r=>r.type==='Customer'&&r.customerId===$('customerId').value)
  if(!customer)throw Error('Select a customer.')
- await commit([...rows,{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:'Sale',direct:true,pending:$('paymentStatus').value==='Pending',delivered,...(delivered?{deliveredOn:date}:{}),unitCost:+$('cost').value,name:englishProduct($('item').value.trim()),unit:$('qty').disabled?undefined:$('unit').value,qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:customer.customer,customerId:customer.customerId}])
+ await commit([...rows,addItems($('entry'),{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:'Sale',direct:true,pending:$('paymentStatus').value==='Pending',delivered,...(delivered?{deliveredOn:date}:{}),unitCost:+$('cost').value,name:englishProduct($('item').value.trim()),unit:$('qty').disabled?undefined:$('unit').value,qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:customer.customer,customerId:customer.customerId})])
+ $('entry').querySelector('.moreItems').replaceChildren()
  delete $('time').dataset.manual;tick()
  $('search').value='';$('filter').selectedIndex=0
  $('day').value=date
@@ -375,7 +423,7 @@ $('undo').onclick=async()=>{try{
 $('save').onclick=()=>{
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([JSON.stringify(rows)],{type:'application/json'}))
- a.download='dukaan-'+today+'.json'
+ a.download='MadinaTraders-'+today+'.json'
  a.click()
 }
 $('load').onclick=()=>$('file').click()
@@ -408,6 +456,7 @@ $('pass').oninput=()=>{$('error').textContent=''}
 
 function openEditor(entry,revision,balances){
  const source=rows[entry.index]
+ const first=source.items?.[0]||source
  const paymentPending=balances.has(entry.index)?balances.get(entry.index)>1e-7:!!source.pending
  const dialog=document.createElement('dialog')
  dialog.setAttribute('aria-label','Edit sale')
@@ -427,9 +476,9 @@ function openEditor(entry,revision,balances){
  get('msg').textContent=''
  get('msg').setAttribute('role','alert')
  for(const [key,value] of Object.entries({
-  date:source.date,time:source.time||'',item:englishProduct(source.name),qty:source.qty,
-  rate:source.rate,cost:source.direct?source.unitCost:entry.cost/source.qty,
-  mode:source.channel||source.mode,customerId:source.customerId,unit:entry.unit,
+  date:source.date,time:source.time||'',item:englishProduct(first.name),qty:first.qty,
+  rate:first.rate,cost:source.direct?first.unitCost:entry.cost/source.qty,
+  mode:source.channel||source.mode,customerId:source.customerId,unit:first.unit||entry.unit,
   deliveryStatus:source.delivered===false?'Pending':'Done',paymentStatus:paymentPending?'Pending':'Done'
  }))get(key).value=value
  get('time').required=!!source.time
@@ -442,7 +491,9 @@ function openEditor(entry,revision,balances){
    get('customerId').required=true
  }
  const saved=productUnits(rows.filter((_,i)=>i!==entry.index))
- let last=englishProduct(source.name).trim().toLowerCase()
+ setupItems(form,preview,source.items?.slice(1))
+ form.querySelector('.addLine').hidden=!source.direct
+ let last=englishProduct(first.name).trim().toLowerCase()
  function preview(){
    const name=get('item').value.trim().toLowerCase()
    const fixed=saved.get(name)
@@ -452,7 +503,7 @@ function openEditor(entry,revision,balances){
    const unit=get('unit').value||'unit'
    get('price').textContent='Selling price / '+unit
    get('costLabel').textContent=source.direct?'Purchase price / '+unit:'Stock cost / '+unit
-   get('amount').textContent='Total  '+money(+get('qty').value*+get('rate').value)
+   get('amount').textContent='Total  '+money(+get('qty').value*+get('rate').value+extras(form).reduce((n,i)=>n+i.qty*i.rate,0))
  }
  form.oninput=()=>{preview();get('msg').textContent=''}
  form.onsubmit=async event=>{
@@ -474,7 +525,7 @@ function openEditor(entry,revision,balances){
        const deliveryDate=source.delivered===false?today:source.deliveredOn||source.date
        sale.deliveredOn=deliveryDate<date?date:deliveryDate<today?deliveryDate:today
      }else delete sale.deliveredOn
-     if(source.direct)sale.unitCost=+get('cost').value
+     if(source.direct){sale.unitCost=+get('cost').value;addItems(form,sale)}
      if(source.mode!=='Udhaar')sale.mode=get('mode').value
      if(pending&&!paymentPending){
        if(balances.has(entry.index)&&!source.paidOn)throw Error('This sale has a separate payment. Mark that payment as pending first.')
@@ -523,7 +574,12 @@ $('pdfDownload').onclick=async()=>{
  try{
    const {dailyReport}=await import('./daily-pdf.js')
    const latest=await request('read')
-   dailyReport(latest.entries,date,calculate,englishProduct).save('Dukaan-'+date+'.pdf')
+   dailyReport(latest.entries,date,calculate,englishProduct).save('MadinaTraders-'+date+'.pdf')
  }catch(error){alert(error.message||'Unable to download the report. Please try again.')}
  finally{button.disabled=false;button.textContent='Download PDF'}
 }
+$('customerDirectory').addEventListener('click',event=>{
+ if(event.target.closest('a'))return
+ const link=event.target.closest('tr')?.querySelector('a')
+ if(link)location.hash=link.hash
+})

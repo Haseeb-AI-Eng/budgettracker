@@ -1,4 +1,4 @@
-# Dukaan | Budget Tracker
+# MadinaTraders | Budget Tracker
 
 A Roman Urdu shop ledger for Pakistani retailers. Plain HTML, CSS and JavaScript. No server or packages required.
 
@@ -26,3 +26,8 @@ Payment status is current even in older reports. Done records the outstanding sa
 
 ## Daily PDF
 Choose the Daily report date and press Download PDF. Reports use the latest saved records, independent of search filters. Payment status is calculated at day end using recorded payment dates. Later edits or reversals can change past reports. Outstanding loans include delivered orders from previous dates. Run npm run pdf after changing report.mjs.
+## MadinaTraders customer accounts
+Open #customers for the searchable directory. Each new customer receives an ID. Use the ID to distinguish customers with identical names. Legacy entries with the same name and no ID cannot automatically be separated reliably. Profiles show payments, unpaid undelivered orders, delivered loans and the combined unpaid balance.
+
+Use Add item for additional products or separate prices for one product. An order has one customer, delivery state and payment state. Line quantities, prices and costs are stored separately. Edit the order to update any line.
+
