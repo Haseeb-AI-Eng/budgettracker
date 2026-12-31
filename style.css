@@ -132,3 +132,14 @@ body:has(#login:not([hidden])){background:radial-gradient(ellipse at top right,#
 #login label{margin-top:24px}
 }
 @media(max-width:365px){.storefront{width:57%;right:-5%}.tagline{font-size:20px}}
+dialog{border:0;border-radius:18px;padding:0;color:var(--ink);width:min(450px,95vw);max-height:92dvh;box-shadow:0 24px 80px #06251d44}
+dialog::backdrop{background:#08282099;backdrop-filter:blur(3px)}
+#editForm{display:grid;gap:13px}
+#edit-quantity{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#edit-amount{font-weight:650}
+#edit-msg{color:#ac381c}
+.paymentState{grid-template-columns:auto auto auto}
+.paymentState .editSale{color:#105747;background:#eff7f2;border-color:#cdded5;min-width:36px}
+.paymentState .editSale:hover{background:#d5ecdf}
+@media(max-width:760px){.paymentState .editSale{min-width:44px}}
+@media(max-width:380px){#history td:last-child{flex-wrap:wrap}.paymentState{margin-left:auto}}

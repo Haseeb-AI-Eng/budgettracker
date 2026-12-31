@@ -96,6 +96,14 @@ function statusButtons(entry,balances){
   }
   box.append(button)
  }
+ const edit=document.createElement('button')
+ edit.type='button'
+ edit.className='editSale'
+ edit.title='Edit sale'
+ edit.setAttribute('aria-label','Edit sale: '+row.name)
+ edit.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L21 6a2.83 2.83 0 0 0-4-4L4 15zM13 20h8"/></svg>'
+ edit.onclick=()=>openEditor(entry,currentVersion)
+ box.append(edit)
  if(left>1e-7){
    const note=document.createElement('small')
    note.textContent='Baqaya '+money(left)
@@ -227,4 +235,86 @@ $('reveal').onclick=()=>{
  $('reveal').setAttribute('aria-label',show?'Hide password':'Show password')
 }
 $('pass').oninput=()=>{$('error').textContent=''}
+
+
+
+function openEditor(entry,revision){
+ const source=rows[entry.index]
+ const dialog=document.createElement('dialog')
+ dialog.setAttribute('aria-label','Edit sale')
+ const form=$('entry').cloneNode(true)
+ form.id='editForm'
+ form.querySelectorAll('[id]').forEach(el=>{el.id='edit-'+el.id})
+ form.querySelector('datalist').remove()
+ form.querySelector('h2').textContent='Edit sale'
+ const get=id=>form.querySelector('#edit-'+id)
+ const submit=form.querySelector('.primary')
+ submit.textContent='Save changes'
+ const cancel=document.createElement('button')
+ cancel.textContent='Cancel'
+ cancel.type='button'
+ cancel.onclick=()=>dialog.close()
+ submit.after(cancel)
+ get('msg').textContent=''
+ get('msg').setAttribute('role','alert')
+ for(const [key,value] of Object.entries({
+  date:source.date,time:source.time||'',item:source.name,qty:source.qty,
+  rate:source.rate,cost:source.direct?source.unitCost:entry.cost/source.qty,
+  mode:source.channel||source.mode,customer:source.customer,unit:entry.unit
+ }))get(key).value=value
+ get('time').required=!!source.time
+ get('date').max=source.paidOn||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})
+ if(!source.direct)get('cost').disabled=true
+ if(source.mode==='Udhaar'){
+   get('mode').add(new Option('Udhaar','Udhaar'))
+   get('mode').value=source.channel||'Udhaar'
+   get('mode').disabled=!source.channel
+   get('customer').required=true
+ }
+ const saved=productUnits(rows.filter((_,i)=>i!==entry.index))
+ let last=source.name.trim().toLowerCase()
+ function preview(){
+   const name=get('item').value.trim().toLowerCase()
+   const fixed=saved.get(name)
+   if(fixed||name!==last)get('unit').value=fixed||suggestUnit(name)
+   last=name
+   get('unit').disabled=!!fixed
+   const unit=get('unit').value||'unit'
+   get('price').textContent='Selling price / '+unit
+   get('costLabel').textContent=source.direct?'Purchase price / '+unit:'Stock cost / '+unit
+   get('amount').textContent='Total  '+money(+get('qty').value*+get('rate').value)
+ }
+ form.oninput=()=>{preview();get('msg').textContent=''}
+ form.onsubmit=async event=>{
+   event.preventDefault()
+   if(submit.disabled)return
+   submit.disabled=cancel.disabled=true
+   try{
+     if(version!==revision)throw Error('Record badal gaya hai. Cancel karke dobara edit karein.')
+     const sale={...source,date:get('date').value,time:get('time').value||undefined,
+      name:get('item').value.trim(),qty:+get('qty').value,rate:+get('rate').value,
+      unit:get('unit').value,customer:get('customer').value.trim()}
+     if(source.direct)sale.unitCost=+get('cost').value
+     if(source.mode!=='Udhaar')sale.mode=get('mode').value
+     if(source.paidOn){
+       sale.channel=get('mode').value
+       sale.paidAmount=source.paidAmount+(sale.qty*sale.rate-source.qty*source.rate)
+       if(sale.paidAmount<0)throw Error('Total pehle ki wasooli se kam hai.')
+     }
+     await commit(rows.map((r,i)=>i===entry.index?sale:r))
+     $('day').value=sale.date
+     $('search').value=''
+     render();update()
+     dialog.close()
+     $('sync').textContent='Sale update ho gayi'
+   }catch(err){get('msg').textContent=err.message}
+   finally{submit.disabled=cancel.disabled=false}
+ }
+ dialog.oncancel=e=>{if(submit.disabled)e.preventDefault()}
+ dialog.onclose=()=>dialog.remove()
+ dialog.append(form)
+ document.body.append(dialog)
+ preview()
+ dialog.showModal()
+}
 
