@@ -31,7 +31,7 @@
 <button id="save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Backup</button><button id="load"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>Restore</button><button id="logout"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>Logout</button><input hidden type=file id="file" accept=".json"></nav></div></header>
 <main id="dashboardPage"><button id="importOld" hidden>Import browser records</button>
 <div class="line"><div><h1>Sales overview</h1><small id="range"></small></div><nav><select id="period" aria-label="Report period"><option value="Din">Daily</option><option value="Hafta">Weekly</option><option value="Mahina">Monthly</option><option value="Sab">All time</option></select><input type=date id="day" aria-label="Report date"></nav></div>
-<section id="cards"></section>
+<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><label for="pdfDate">Daily report</label><input type="date" id="pdfDate"><button id="pdfDownload" style="background:#10372f;color:white">Download PDF</button></div><section id="cards"></section>
 <div class="line strip"><div id="summary"></div><small id="sync" role="status"></small></div>
 <nav class="jump"><a href="#entry">New order</a><a href="#ledger">Sales ledger</a><a href="#pending">Loans</a><a href="#customers">Customers</a></nav><section class="workspace"><form id="entry"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> New order</h2>
 <div class="pair">
@@ -42,16 +42,17 @@
 
 <div class="pair"><label><span id="price"></span><input required inputmode=decimal type=number min=".01" step=".01" id="rate" placeholder="Rs 0"></label>
 <label><span id="costLabel"></span><input id="cost" type="number" inputmode="decimal" min="0" step=".01" placeholder="Rs 0" required></label></div>
-<div class="pair"><label>Payment method<select id="mode"><option>Cash</option><option>Online</option></select></label><label id="person">Client / customer name<input id="customer" placeholder="Customer name" pattern=".*\S.*" title="Enter a client or customer name." required></label></div>
+<div class="pair"><label>Payment method<select id="mode"><option>Cash</option><option>Online</option></select></label><label id="person">Customer<select id="customerId" required><option value="">Select customer</option></select></label></div><a class="addCustomerLink" href="#customers">Add or manage customers</a>
 <div class="pair"><label>Item delivery<select id="deliveryStatus" required><option value="">Select status</option><option>Pending</option><option>Done</option></select></label><label>Payment status<select id="paymentStatus" required><option value="">Select status</option><option>Pending</option><option>Done</option></select></label></div>
 <div id="amount"></div><button class="primary">Save order <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><output id="msg" role="status"></output></form>
 <aside><article id="ledger"><div class="line"><h2>Sales ledger</h2><span id="count"></span></div>
 <div class="tools"><input type="search" id="search" placeholder="Product or customer" aria-label="Search sales"><select id="filter" aria-label="Payment status"><option>All payments</option><option>Pending</option><option>Done</option></select></div>
 <div id="history"></div><div class="line bottom"><small>Update delivery and payment statuses independently.</small><button id="undo">Remove last sale</button></div></article>
 <article id="pending"><h2>Outstanding loans</h2><div id="dues"></div></article>
-<article id="customers"><h2>Customers</h2><div id="customerDirectory"></div></article></aside></section>
+<article id="customers"><h2>Customers</h2><form id="customerForm"><label>Customer name<input id="newCustomerName" placeholder="Name, including for duplicate names" pattern=".*\S.*" required></label><button class="primary">Add customer and assign ID</button><output id="customerMessage" role="status"></output></form><div id="customerDirectory"></div></article></aside></section>
 <footer>Confirm online payments with your bank. Back up your records daily.</footer></main>
-<main id="customerPage" hidden><a class="backLink" href="#customers">← All customers</a><div class="line customerHeading"><div><h1 id="customerName"></h1><small>Customer account</small></div></div>
+<main id="customerPage" hidden><a class="backLink" href="#customers">← All customers</a><div class="line customerHeading"><div><h1 id="customerName"></h1><small>Customer ID: <b id="customerIdLabel"></b></small></div></div>
 <section id="customerCards"></section><article class="customerPanel"><h2>Orders</h2><div id="customerOrders"></div></article><article class="customerPanel"><h2>Loan payments</h2><div id="customerPayments"></div></article></main></div>
 <script src="ledger.js"></script><script src="app.js"></script></body></html>
+
 

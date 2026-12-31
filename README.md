@@ -23,3 +23,6 @@ Transactions show weekday, date and Pakistan time. The time defaults to the curr
 Common product names suggest a unit. Check or change it on the first entry, then use the same product name to reuse that unit. For unknown products select a unit once. Older records show suggested labels until a unit is saved. No quantities or prices are converted. Use distinct names for distinct packaging.
 
 Payment status is current even in older reports. Done records the outstanding sale amount on the day of collection. Pending reopens that amount. Separate customer recoveries apply to oldest outstanding sales first. Reverse a separate collection on its own row. 
+
+## Daily PDF
+Choose the Daily report date and press Download PDF. Reports use the latest saved records, independent of search filters. Payment status is calculated at day end using recorded payment dates. Later edits or reversals can change past reports. Outstanding loans include delivered orders from previous dates. Run npm run pdf after changing report.mjs.

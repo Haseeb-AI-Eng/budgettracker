@@ -53,3 +53,16 @@ assert.equal(customer.orders,2)
 assert.equal(customer.sales,3500)
 assert.equal(customer.paid,1500)
 assert.equal(customer.loan,2000)
+const sameNameCustomers=[
+ {type:'Customer',customerId:'C0001',customer:'Sam'},
+ {type:'Customer',customerId:'C0002',customer:'Sam'},
+ {...direct,customer:'Sam',customerId:'C0001',delivered:true,deliveredOn:'2026-01-02'},
+ {...direct,qty:2,rate:100,unitCost:50,customer:'Sam',customerId:'C0002',delivered:true,deliveredOn:'2026-01-02'},
+ {...row('Recovery',1,500,'Cash','2026-01-03'),customerId:'C0001'}
+]
+const separateCustomers=calc(sameNameCustomers).customers
+assert.equal(separateCustomers.get('C0001').loan,2000)
+assert.equal(separateCustomers.get('C0001').paid,500)
+assert.equal(separateCustomers.get('C0002').loan,200)
+assert.equal(separateCustomers.get('C0002').paid,0)
+assert.throws(()=>calc([{...direct,customerId:'C9999'}]))

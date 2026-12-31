@@ -30,13 +30,13 @@ function calculateLoans(rows,end){
    if(deliveryDate>end)continue
    const amount=r.qty*r.rate,paid=r.paidOn&&r.paidOn<=end?r.paidAmount:0
    const paidBeforeDelivery=r.paidOn&&r.paidOn<=deliveryDate?paid:0
-   const person=r.customer.trim().toLowerCase()
+   const person=r.customerId||r.customer.trim().toLowerCase()
    events.push({date:deliveryDate,priority:0,type:'delivery',index,person,amount:amount-paidBeforeDelivery})
    if(r.paidOn&&r.paidOn>deliveryDate&&r.paidOn<=end)
     events.push({date:r.paidOn,priority:1,type:'payment',index,person,amount:paid})
   }else if(r.type==='Recovery'&&!r.pending){
    const date=r.paidOn||r.date
-   if(date<=end)events.push({date,priority:2,type:'recovery',index,person:r.customer.trim().toLowerCase(),amount:r.qty*r.rate,mode:r.mode})
+   if(date<=end)events.push({date,priority:2,type:'recovery',index,person:r.customerId||r.customer.trim().toLowerCase(),amount:r.qty*r.rate,mode:r.mode})
   }
  }
  events.sort((a,b)=>a.date.localeCompare(b.date)||a.priority-b.priority||a.index-b.index)
@@ -68,17 +68,26 @@ function calculateLoans(rows,end){
 }
 
 function calculate(rows, start='', end='9999-12-31') {
+  const customerRecords=new Map()
+  for(const row of rows){
+    if(row.type!=='Customer')continue
+    if(typeof row.customerId!=='string'||!/^C\d{4,}$/.test(row.customerId)||
+       typeof row.customer!=='string'||!row.customer.trim()||customerRecords.has(row.customerId))
+      throw Error('Check customer details')
+    customerRecords.set(row.customerId,{key:row.customerId,id:row.customerId,name:row.customer.trim(),orders:0,sales:0,paid:0,loan:0})
+  }
   const savedUnits=productUnits(rows)
   const stock=new Map()
   const totals={Sale:0,Purchase:0,Expense:0,Cost:0,Profit:0,Cash:0,Online:0}
-  const entries=[],customers=new Map()
-  function customerAccount(name){
-    const key=name.trim().toLowerCase()
+  const entries=[],customers=customerRecords
+  function customerAccount(name,id){
+    const key=id||name.trim().toLowerCase()
     if(!key)return null
-    if(!customers.has(key))customers.set(key,{key,name:name.trim(),orders:0,sales:0,paid:0,loan:0})
+    if(id&&!customers.has(id))throw Error('Check customer details')
+    if(!customers.has(key))customers.set(key,{key,id:'',name:name.trim(),orders:0,sales:0,paid:0,loan:0})
     return customers.get(key)
   }
-  for(const r of rows.map((row,index)=>({...row,index})).sort((a,b)=>a.date.localeCompare(b.date))){
+  for(const r of rows.map((row,index)=>({...row,index})).filter(row=>row.type!=='Customer').sort((a,b)=>a.date.localeCompare(b.date))){
     const {date,type,name,qty,rate,mode,customer}=r
     if(r.time!==undefined&&(typeof r.time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))) throw Error("Check the time")
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date).toISOString().slice(0,10)!==date ||
@@ -86,6 +95,8 @@ function calculate(rows, start='', end='9999-12-31') {
        typeof name!='string'||!name.trim()||typeof customer!='string'||!(qty>0&&rate>0&&Number.isFinite(rate)&&Number.isFinite(qty)&&qty*rate<1e13))
       throw Error('Check the entry')
     if(date>end) continue
+    if(r.customerId!==undefined&&(!['Sale','Recovery'].includes(type)||!customerRecords.has(r.customerId)))
+      throw Error('Check customer details')
     if((r.delivered!==undefined&&typeof r.delivered!=='boolean')||
        (r.deliveredOn!==undefined&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.deliveredOn)||r.deliveredOn<date||new Date(r.deliveredOn).toISOString().slice(0,10)!==r.deliveredOn))||
        (r.delivered===false&&r.deliveredOn!==undefined))throw Error('Check delivery details')
@@ -106,7 +117,7 @@ function calculate(rows, start='', end='9999-12-31') {
       cost=item.avg*qty
       item.qty=Math.max(0,item.qty-qty)
     }
-    const account=type==='Sale'||type==='Recovery'?customerAccount(customer):null
+    const account=type==='Sale'||type==='Recovery'?customerAccount(customer,r.customerId):null
     const credit=type==='Sale'&&(mode==='Udhaar'||r.pending||r.paidOn)
     if(mode==='Udhaar'&&!credit)throw Error('Check payment details')
     if(r.paidOn && (!/^\d{4}-\d{2}-\d{2}$/.test(r.paidOn)||r.paidOn<date||new Date(r.paidOn).toISOString().slice(0,10)!==r.paidOn))throw Error('Check payment date')

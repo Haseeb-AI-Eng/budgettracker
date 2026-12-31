@@ -26,6 +26,65 @@ $('day').value=$('date').value=today
 $('date').max=today
 const key='dukaan.v1'
 let rows=[],version=-1,busy=false
+function ensureCustomerIds(source){
+ const result=[...source],customers=result.filter(r=>r.type==='Customer'),byId=new Map(),byName=new Map()
+ let max=0,changed=false
+ for(const customer of customers){
+  if(typeof customer.customerId!=='string'||!/^C\d{4,}$/.test(customer.customerId)||
+     typeof customer.customer!=='string'||!customer.customer.trim()||byId.has(customer.customerId))
+   throw Error('Check customer details')
+  byId.set(customer.customerId,customer)
+  const match=/^C(\d+)$/.exec(customer.customerId)
+  if(match)max=Math.max(max,+match[1])
+  const name=customer.customer.trim().toLowerCase()
+  if(!byName.has(name))byName.set(name,customer)
+ }
+ function addCustomer(name,id){
+  const customer={type:'Customer',customerId:id,customer:name}
+  result.push(customer)
+  byId.set(id,customer)
+  const normalized=name.trim().toLowerCase()
+  if(!byName.has(normalized))byName.set(normalized,customer)
+  changed=true
+  return customer
+ }
+ function allocateId(){
+  let id
+  do{id='C'+String(++max).padStart(4,'0')}while(byId.has(id))
+  return id
+ }
+ for(let i=0;i<source.length;i++){
+  const row=source[i]
+  if(!['Sale','Recovery'].includes(row.type))continue
+  const name=typeof row.customer==='string'?row.customer.trim():''
+  if(!name)continue
+  let customer=row.customerId&&byId.get(row.customerId)
+  if(!customer&&row.customerId&&/^C\d{4,}$/.test(row.customerId)){
+   customer=addCustomer(name,row.customerId)
+   const match=/^C(\d+)$/.exec(row.customerId)
+   if(match)max=Math.max(max,+match[1])
+  }
+  if(!customer)customer=byName.get(name.toLowerCase())
+  if(!customer)customer=addCustomer(name,allocateId())
+  if(row.customerId!==customer.customerId){
+   result[i]={...row,customerId:customer.customerId,customer:customer.customer}
+   changed=true
+  }
+ }
+ return {rows:result,changed}
+}
+function nextCustomerId(source){
+ const used=new Set(source.filter(r=>r.type==='Customer').map(r=>r.customerId))
+ const max=[...used].reduce((value,id)=>Math.max(value,Number(/^C(\d+)$/.exec(id)?.[1]||0)),0)
+ let number=max+1,id='C'+String(number).padStart(4,'0')
+ while(used.has(id))id='C'+String(++number).padStart(4,'0')
+ return id
+}
+function hasTransactions(source){return source.some(r=>r.type!=='Customer')}
+function lastTransactionIndex(){
+ for(let i=rows.length-1;i>=0;i--)if(rows[i].type!=='Customer')return i
+ return -1
+}
 async function request(action,data={}){
  const response=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json','X-Dukaan':'1'},body:JSON.stringify({action,...data})})
  if(response.status===401){
@@ -43,12 +102,15 @@ async function refresh(action='read'){
  try{
   const result=await request(action,{pass:action==='login'?$('pass').value:undefined})
   $('pass').value=''
-  if(version!==result.version){
-    rows=result.entries
-    version=result.version
+  const migration=ensureCustomerIds(result.entries)
+  let loadedVersion=result.version
+  if(migration.changed)loadedVersion=(await request('save',{rows:migration.rows,version:loadedVersion})).version
+  if(version!==loadedVersion){
+    rows=migration.rows
+    version=loadedVersion
     render();update()
   }
-  $('importOld').hidden=rows.length>0||!localStorage.getItem(key)
+  $('importOld').hidden=hasTransactions(rows)||!localStorage.getItem(key)
   $('login').hidden=true
   $('shop').hidden=false
   $('sync').textContent='Cloud • Updated '+pkTime()+' PKT'
@@ -60,7 +122,7 @@ $('logout').onclick=async()=>{try{await request('logout');location.reload()}catc
 $('importOld').onclick=async()=>{
  try{
  const old=JSON.parse(localStorage.getItem(key))
- if(!rows.length&&confirm(old.length+' records will be uploaded. Continue?'))await commit(old)
+ if(!hasTransactions(rows)&&confirm(old.length+' records will be uploaded. Continue?'))await commit([...rows,...old])
  }catch(err){alert(err.message)}
 }
 setInterval(()=>{if(!document.hidden&&!$('shop').hidden)refresh()},30000)
@@ -153,10 +215,10 @@ function table(id,heads,data){
  }
  node.append(t)
 }
-function customerLink(customer){
+function customerLink(customer,includeId=true){
  const link=document.createElement('a')
  link.href='#customer='+encodeURIComponent(customer.key)
- link.textContent=customer.name
+ link.textContent=includeId?customer.name+' ('+customer.id+')':customer.name
  return link
 }
 function render(){
@@ -184,17 +246,25 @@ function render(){
  const all=calculate(rows,'',today)
  const {balances,customers}=all
  const query=$('search').value.trim().toLowerCase()
- const sales=entries.filter(r=>r.type==='Sale'&&(englishProduct(r.name)+' '+r.name+' '+r.customer).toLowerCase().includes(query)&&(!$('filter').selectedIndex||$('filter').value===(balances.has(r.index)?(balances.get(r.index)>1e-7?'Pending':'Done'):(r.pending?'Pending':'Done'))))
+ const sales=entries.filter(r=>r.type==='Sale'&&(englishProduct(r.name)+' '+r.name+' '+r.customer+' '+(r.customerId||'')).toLowerCase().includes(query)&&(!$('filter').selectedIndex||$('filter').value===(balances.has(r.index)?(balances.get(r.index)>1e-7?'Pending':'Done'):(r.pending?'Pending':'Done'))))
  $('count').textContent=sales.length+' '+(sales.length===1?'sale':'sales')
- table('history',['Date / Time','Product','Client','Qty × Rate','Method','Total','Status'],sales.reverse().map(r=>[stamp(r),englishProduct(r.name),customers.get(r.customer.trim().toLowerCase())?customerLink(customers.get(r.customer.trim().toLowerCase())):'—',r.qty+' '+r.unit+' × '+r.rate,r.channel||(r.mode==='Udhaar'?'Credit':r.mode),money(r.amount),statusButtons(r,balances)]))
+ table('history',['Date / Time','Product','Client','Qty × Rate','Method','Total','Status'],sales.reverse().map(r=>[stamp(r),englishProduct(r.name),customers.get(r.customerId||r.customer.trim().toLowerCase())?customerLink(customers.get(r.customerId||r.customer.trim().toLowerCase())):'—',r.qty+' '+r.unit+' × '+r.rate,r.channel||(r.mode==='Udhaar'?'Credit':r.mode),money(r.amount),statusButtons(r,balances)]))
  table('dues',['Customer','Outstanding loan'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[customers.has(k)?customerLink(customers.get(k)):k||'Unnamed',money(v)]))
- table('customerDirectory',['Customer','Orders','Total paid','Loan balance'],[...customers.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>[customerLink(c),c.orders,money(c.paid),money(c.loan)]))
+ table('customerDirectory',['ID','Customer','Orders','Total paid','Loan balance'],[...customers.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).map(c=>[c.id,customerLink(c,false),c.orders,money(c.paid),money(c.loan)]))
+ fillCustomerSelect($('customerId'),$('customerId').value)
  $('items').replaceChildren(...[...new Set(rows.filter(r=>['Sale','Purchase'].includes(r.type)).map(r=>englishProduct(r.name)))].map(n=>new Option(n,n)))
- $('undo').disabled=rows.at(-1)?.type!=='Sale'
+ const undoIndex=lastTransactionIndex()
+ $('undo').disabled=undoIndex<0||rows[undoIndex].type!=='Sale'
  renderCustomerPage(all)
 }
+function fillCustomerSelect(select,selectedId=''){
+ const customers=rows.filter(r=>r.type==='Customer').sort((a,b)=>a.customer.localeCompare(b.customer)||a.customerId.localeCompare(b.customerId))
+ select.replaceChildren(new Option('Select customer',''))
+ for(const customer of customers)select.add(new Option(customer.customer+' ('+customer.customerId+')',customer.customerId))
+ select.value=selectedId
+}
 function renderCustomerPage(summary=calculate(rows,'',today)){
- const key=new URLSearchParams(location.hash.slice(1)).get('customer')?.trim().toLowerCase()
+ const key=new URLSearchParams(location.hash.slice(1)).get('customer')?.trim()
  if(!key){
   $('dashboardPage').hidden=false
   $('customerPage').hidden=true
@@ -204,6 +274,7 @@ function renderCustomerPage(summary=calculate(rows,'',today)){
  $('customerPage').hidden=false
  const customer=summary.customers.get(key)
  $('customerName').textContent=customer?customer.name:'Customer not found'
+ $('customerIdLabel').textContent=customer?customer.id:''
  if(!customer){
   $('customerCards').replaceChildren()
   table('customerOrders',['Date / Time','Product','Order total','Paid to date','Loan balance','Status'],[])
@@ -225,13 +296,13 @@ function renderCustomerPage(summary=calculate(rows,'',today)){
   card.append(title,total)
   return card
  }))
- const orders=summary.entries.filter(r=>r.type==='Sale'&&r.customer.trim().toLowerCase()===key).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index)
+ const orders=summary.entries.filter(r=>r.type==='Sale'&&(r.customerId||r.customer.trim().toLowerCase())===key).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index)
  table('customerOrders',['Date / Time','Product','Order total','Paid to date','Loan balance','Status'],orders.map(r=>{
   const loan=summary.balances.get(r.index)||0
   const paid=summary.balances.has(r.index)?Math.max(0,r.amount-loan):r.paidOn?(r.paidOn<=today?r.paidAmount||0:0):!r.pending&&r.mode!=='Udhaar'?r.amount:r.paidAmount||0
   return [stamp(r),englishProduct(r.name),money(r.amount),money(paid),money(loan),statusButtons(r,summary.balances)]
  }))
- const payments=rows.map((row,index)=>({...row,index})).filter(r=>r.type==='Recovery'&&r.customer.trim().toLowerCase()===key).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index)
+ const payments=rows.map((row,index)=>({...row,index})).filter(r=>r.type==='Recovery'&&(r.customerId||r.customer.trim().toLowerCase())===key).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index)
  table('customerPayments',['Date / Time','Activity','Amount','Method','Status'],payments.map(r=>[stamp({...r,date:r.paidOn||r.date}),'Loan repayment',money(r.qty*r.rate),r.mode,r.pending?'Pending':'Done']))
 }
 window.addEventListener('hashchange',()=>renderCustomerPage())
@@ -252,16 +323,27 @@ function update(){
 }
 async function commit(next){
  if(busy)throw Error('Sync in progress. Please try again.')
+ next=ensureCustomerIds(next).rows
  calculate(next)
  busy=true
  try{
  const result=await request('save',{rows:next,version})
  version=result.version
  rows=next
- $('importOld').hidden=true
+ $('importOld').hidden=hasTransactions(rows)||!localStorage.getItem(key)
  $('sync').textContent='Saved to cloud'
  render()
  }finally{busy=false}
+}
+$('customerForm').onsubmit=async e=>{
+ e.preventDefault()
+ const name=$('newCustomerName').value.trim()
+ try{
+  const id=nextCustomerId(rows)
+  await commit([...rows,{type:'Customer',customerId:id,customer:name}])
+  $('newCustomerName').value=''
+  $('customerMessage').textContent='Customer added with ID '+id+'.'
+ }catch(err){$('customerMessage').textContent=err.message}
 }
 $('entry').oninput=()=>{update();$('msg').textContent=''}
 $('entry').onsubmit=async e=>{
@@ -269,11 +351,14 @@ $('entry').onsubmit=async e=>{
  try{
  const date=$('date').value
  const delivered=$('deliveryStatus').value==='Done'
- await commit([...rows,{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:'Sale',direct:true,pending:$('paymentStatus').value==='Pending',delivered,...(delivered?{deliveredOn:date}:{}),unitCost:+$('cost').value,name:englishProduct($('item').value.trim()),unit:$('qty').disabled?undefined:$('unit').value,qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:$('customer').disabled?'':$('customer').value.trim()}])
+ const customer=rows.find(r=>r.type==='Customer'&&r.customerId===$('customerId').value)
+ if(!customer)throw Error('Select a customer.')
+ await commit([...rows,{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:'Sale',direct:true,pending:$('paymentStatus').value==='Pending',delivered,...(delivered?{deliveredOn:date}:{}),unitCost:+$('cost').value,name:englishProduct($('item').value.trim()),unit:$('qty').disabled?undefined:$('unit').value,qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:customer.customer,customerId:customer.customerId}])
  delete $('time').dataset.manual;tick()
  $('search').value='';$('filter').selectedIndex=0
  $('day').value=date
- $('cost').value=$('rate').value=$('customer').value=''
+ $('cost').value=$('rate').value=''
+ $('customerId').value=''
  $('deliveryStatus').value=$('paymentStatus').value=''
  $('qty').value=1
  update();render()
@@ -283,8 +368,8 @@ $('entry').onsubmit=async e=>{
 $('search').oninput=$('filter').onchange=render
 $('period').onchange=$('day').onchange=render
 $('undo').onclick=async()=>{try{
- const r=rows.at(-1)
- if(confirm(stamp(r)+' '+r.type+' '+r.name+' '+money(r.qty*r.rate)+' — Remove this sale?')) await commit(rows.slice(0,-1))
+  const index=lastTransactionIndex(),r=rows[index]
+  if(index>=0&&r.type==='Sale'&&confirm(stamp(r)+' '+r.type+' '+r.name+' '+money(r.qty*r.rate)+' — Remove this sale?'))await commit(rows.filter((_,i)=>i!==index))
  }catch(err){alert(err.message)}
 }
 $('save').onclick=()=>{
@@ -344,7 +429,7 @@ function openEditor(entry,revision,balances){
  for(const [key,value] of Object.entries({
   date:source.date,time:source.time||'',item:englishProduct(source.name),qty:source.qty,
   rate:source.rate,cost:source.direct?source.unitCost:entry.cost/source.qty,
-  mode:source.channel||source.mode,customer:source.customer,unit:entry.unit,
+  mode:source.channel||source.mode,customerId:source.customerId,unit:entry.unit,
   deliveryStatus:source.delivered===false?'Pending':'Done',paymentStatus:paymentPending?'Pending':'Done'
  }))get(key).value=value
  get('time').required=!!source.time
@@ -354,7 +439,7 @@ function openEditor(entry,revision,balances){
    get('mode').add(new Option('Credit','Udhaar'))
    get('mode').value=source.channel||'Udhaar'
    get('mode').disabled=!source.channel
-   get('customer').required=true
+   get('customerId').required=true
  }
  const saved=productUnits(rows.filter((_,i)=>i!==entry.index))
  let last=englishProduct(source.name).trim().toLowerCase()
@@ -380,9 +465,11 @@ function openEditor(entry,revision,balances){
      const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})
      const delivered=get('deliveryStatus').value==='Done'
      const pending=get('paymentStatus').value==='Pending'
+     const customer=rows.find(r=>r.type==='Customer'&&r.customerId===get('customerId').value)
+     if(!customer)throw Error('Select a customer.')
      const sale={...source,date:get('date').value,time:get('time').value||undefined,
       name:get('item').value.trim()===englishProduct(source.name)?source.name:englishProduct(get('item').value.trim()),qty:+get('qty').value,rate:+get('rate').value,
-      unit:get('unit').value,customer:get('customer').value.trim(),delivered,pending}
+      unit:get('unit').value,customer:customer.customer,customerId:customer.customerId,delivered,pending}
      if(delivered){
        const deliveryDate=source.delivered===false?today:source.deliveredOn||source.date
        sale.deliveredOn=deliveryDate<date?date:deliveryDate<today?deliveryDate:today
@@ -425,3 +512,18 @@ function openEditor(entry,revision,balances){
 
 
 
+
+$('pdfDate').value=today
+$('day').addEventListener('change',()=>{$('pdfDate').value=$('day').value})
+$('pdfDownload').onclick=async()=>{
+ const button=$('pdfDownload'),date=$('pdfDate').value
+ if(!date)return alert('Choose a report date.')
+ button.disabled=true
+ button.textContent='Preparing PDF...'
+ try{
+   const {dailyReport}=await import('./daily-pdf.js')
+   const latest=await request('read')
+   dailyReport(latest.entries,date,calculate,englishProduct).save('Dukaan-'+date+'.pdf')
+ }catch(error){alert(error.message||'Unable to download the report. Please try again.')}
+ finally{button.disabled=false;button.textContent='Download PDF'}
+}
