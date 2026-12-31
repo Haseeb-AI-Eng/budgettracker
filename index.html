@@ -47,7 +47,7 @@
 <div id="amount"></div><button class="primary">Save order <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><output id="msg" role="status"></output></form>
 <aside><article id="ledger"><div class="line"><h2>Sales ledger</h2><span id="count"></span></div>
 <div class="tools"><input type="search" id="search" placeholder="Product or customer" aria-label="Search sales"><select id="filter" aria-label="Payment status"><option>All payments</option><option value="Pending">Loan</option><option value="Done">Paid</option></select></div>
-<div id="history"></div><div class="line bottom"><small>Update delivery and payment statuses independently.</small><button id="undo">Remove last sale</button></div></article>
+<div id="history" tabindex="0" role="region" aria-label="Sales ledger entries"></div><div class="line bottom"><small>Update delivery and payment statuses independently.</small><button id="undo">Remove last sale</button></div></article>
 <article id="pending"><h2>Outstanding loans</h2><div id="dues"></div></article>
 </aside></section>
 <footer>Confirm online payments with your bank. Back up your records daily.</footer></main>
@@ -55,5 +55,6 @@
 <main id="customerPage" hidden><a class="backLink" href="#customers">← All customers</a><div class="line customerHeading"><div><h1 id="customerName"></h1><small>Customer ID: <b id="customerIdLabel"></b></small></div></div>
 <p>Pending delivery includes prepaid orders. Pending payment includes outstanding loans. Completed orders are delivered and paid.</p><section id="customerCards"></section><article class="customerPanel"><h2>Orders</h2><div id="customerOrders"></div></article><article class="customerPanel"><h2>Loan payments</h2><div id="customerPayments"></div></article></main></div>
 <script src="ledger.js"></script><script src="app.js"></script></body></html>
+
 
 

@@ -171,3 +171,11 @@ dialog::backdrop{background:#08282099;backdrop-filter:blur(3px)}
 #customerCards{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:760px){#customerCards{grid-template-columns:repeat(2,minmax(0,1fr))}header strong{font-size:19px}#login strong{font-size:17px}}
 #customerDirectory tr:not(:first-child){cursor:pointer}#customerDirectory tr:not(:first-child):hover{background:#eff7f2}
+
+/* Keep the ledger controls above the scrolling transaction list. */
+#history:not(.empty){
+ max-height:min(58vh,560px);
+ overflow:auto;
+ scrollbar-color:#71988b #edf3ef;
+}
+#history th{position:sticky;top:0;z-index:1;background:#f4f7f6;box-shadow:0 1px #dfe6e2}
