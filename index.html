@@ -20,15 +20,46 @@
  td:before{content:attr(data-label);color:#64776e;flex-shrink:0}
  #login{margin:10vh 12px}#summary{line-height:1.7}
 }
+body{background:#f1f5fa;color:#192942;font-family:"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:linear-gradient(110deg,#101d39,#173956);box-shadow:0 5px 20px #162b4514}
+header strong{color:#fff}#clock{font-size:13px;color:#72e6ce;letter-spacing:.5px;margin-left:14px}
+header button{border-color:#ffffff40;background:#ffffff0a}
+main,header>div{max-width:1240px}
+article,form{border:1px solid #e0e7f1;box-shadow:0 4px 14px #19395408}
+#login{border-top:6px solid #12ac93;box-shadow:0 25px 70px #0b30511a}
+#login h1{color:#113958}
+#cards article{font-weight:600;color:#50637d;border-top:4px solid #4286f5}
+#cards article:first-child{border:0;background:repeating-radial-gradient(circle at 110% 140%,transparent 0 13px,#ffffff13 14px 15px),linear-gradient(125deg,#07685e,#0d9d86);color:white}
+#cards article:nth-child(3){border-color:#9874df}
+#cards article:nth-child(4){border-color:#f1b24a}
+#cards article:last-child{border-color:#ed7967}
+#cards b{color:#142848;font-size:clamp(18px,1.7vw,25px)}
+#cards article:first-child b{color:white}
+#summary,#amount{background:#dff4ef;color:#086359;border-radius:12px;padding:13px 16px;font-weight:600}
+#amount{margin:16px 0 10px}
+#sync{color:#087965}
+h2{display:flex;align-items:center;gap:10px}
+h2:before{content:"";width:5px;height:20px;background:#0ab19a;border-radius:4px}
+label{font-weight:600;color:#455770}
+input,select{border-color:#d8e1ed;background:#f9fbfe;color:#132843;font-weight:400}
+:focus-visible{outline:3px solid #31baa964}
+button.primary{background:linear-gradient(115deg,#077867,#079781);padding:14px}
+th{background:#f4f7fb}
+#history td:first-child{white-space:pre-line;min-width:135px;line-height:1.6;font-size:13px}
+td:last-child{font-weight:650}
+.pill{background:#ebefff;color:#4556b6;border-radius:20px;padding:4px 9px;font-weight:600;font-size:13px}
+.Sale,.Recovery{color:#007b62;background:#ddf8ef}.Expense{color:#b6412c;background:#ffede8}
+@media(max-width:900px){form,aside{flex:1 1 100%}}
+@media(max-width:720px){#history td:first-child{color:#155d78;font-weight:600}#summary{font-size:14px}tr+tr{border-top:2px solid #edf1f6}header strong{display:flex;justify-content:space-between;width:100%;align-items:center}}
 </style>
 <form id="login"><h1>▥ Dukaan</h1><p>Apni dukaan ka hisaab dekhein</p><label>Password<input id="pass" type="password" autocomplete="current-password" required></label><button class="primary">Login</button><output id="error"></output></form>
-<div id="shop" hidden><header><div><strong>▥ &nbsp;Dukaan</strong><nav><button id="save">↓ Backup</button><button id="load">Restore</button><button id="logout">Logout</button><input hidden type=file id="file" accept=".json"></nav></div></header>
+<div id="shop" hidden><header><div><strong>◈ &nbsp;Dukaan <span id="clock"></span></strong><nav><button id="save">↓ Backup</button><button id="load">Restore</button><button id="logout">Logout</button><input hidden type=file id="file" accept=".json"></nav></div></header>
 <main><button id="importOld" hidden>Purana browser record import karein</button><small id="sync"></small>
 <div class="line"><h1>Karobar ka hisaab</h1><nav><select id="period"><option>Din</option><option>Hafta</option><option>Mahina</option><option>Sab</option></select><input type=date id="day" aria-label="Report date"></nav></div>
 <small id="range"></small><section id="cards"></section><div id="summary"></div>
 <section><form id="entry"><h2>Nayi entry</h2>
 <label>Entry type<select id="kind"><option value="Purchase">Kharidari</option><option value="Sale">Bikri</option><option value="Expense">Kharcha</option><option value="Recovery">Udhaar ki wasooli</option></select></label>
-<label>Tareekh<input required type=date id="date"></label>
+<label>Tareekh<input required type=date id="date"></label><label>Waqt · Pakistan<input required type=time id="time"></label>
 <label id="product">Item ya kharchay ka naam<input id="item" list="items" placeholder="Chawal (kg)" required></label><datalist id="items"></datalist>
 <label id="quantity">Quantity<input required inputmode=decimal type=number min=".001" step=".001" id="qty" value="1"></label>
 <label><span id="price"></span> (Rs)<input required inputmode=decimal type=number min=".01" step=".01" id="rate"></label>

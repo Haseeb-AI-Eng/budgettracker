@@ -24,3 +24,5 @@ On the original device, sign in and import browser entries into an empty ledger 
 ## Development
 
 Run npm ci and npm test. Use vercel dev with separate development credentials and a test database. Deploy the repository root on Vercel as Other, with no build command. Mobile layouts stack report fields and support decimal input.
+
+Transactions show weekday, date and Pakistan time. The time defaults to the current Pakistan time and can be adjusted before saving. Older entries without a time show the weekday and date only. Same-day costing follows entry order.

@@ -4,6 +4,7 @@ function calculate(rows, start='', end='9999-12-31') {
   const entries=[]
   for(const r of [...rows].sort((a,b)=>a.date.localeCompare(b.date))){
     const {date,type,name,qty,rate,mode,customer}=r
+    if(r.time!==undefined&&(typeof r.time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))) throw Error("Waqt check karein")
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date).toISOString().slice(0,10)!==date ||
        !['Sale','Purchase','Expense','Recovery'].includes(type)||!['Cash','Online','Udhaar'].includes(mode)||
        typeof name!='string'||!name.trim()||typeof customer!='string'||!(qty>0&&rate>0&&Number.isFinite(rate)&&Number.isFinite(qty)&&qty*rate<1e13))

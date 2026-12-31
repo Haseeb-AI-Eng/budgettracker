@@ -1,6 +1,22 @@
 const $=id=>document.getElementById(id)
 const money=n=>'Rs '+n.toLocaleString('en-US',{maximumFractionDigits:2})
 const iso=d=>d.toISOString().slice(0,10)
+const pkTime=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit'})
+function stamp(r){
+ const d=new Date(r.date+'T12:00:00Z')
+ const day=['Itwaar','Peer','Mangal','Budh','Jumeraat','Jumma','Hafta'][d.getUTCDay()]
+ const date=d.toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'})
+ if(!r.time)return day+' · '+date
+ const [h,m]=r.time.split(':')
+ return day+' · '+date+'\n'+(h%12||12)+':'+m+(+h>=12?' PM':' AM')+' PKT'
+}
+function tick(){
+ if(!$('time').dataset.manual&&document.activeElement!==$('time'))$('time').value=pkTime()
+ $('clock').textContent=pkTime()+' PKT'
+}
+$('time').oninput=()=>{$('time').dataset.manual='1'}
+tick()
+setInterval(tick,10000)
 const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})
 $('day').value=$('date').value=today
 $('date').max=today
@@ -31,7 +47,7 @@ async function refresh(action='read'){
   $('importOld').hidden=rows.length>0||!localStorage.getItem(key)
   $('login').hidden=true
   $('shop').hidden=false
-  $('sync').textContent='Cloud • Updated '+new Date().toLocaleTimeString()
+  $('sync').textContent='Cloud • Updated '+pkTime()+' PKT'
  }catch(err){$('error').textContent=$('sync').textContent=err.message}
  finally{busy=false}
 }
@@ -55,6 +71,12 @@ function table(id,heads,data){
      const cell=document.createElement(i?'td':'th')
      cell.dataset.label=heads[tr.cells.length]
      cell.textContent=value
+     if(id==='history'&&i&&tr.cells.length===1){
+       const pill=document.createElement('span')
+       pill.className='pill '+value
+       pill.textContent=({Sale:'Bikri',Purchase:'Kharidari',Recovery:'Wasooli',Expense:'Kharcha'})[value]
+       cell.replaceChildren(pill)
+     }
      tr.append(cell)
    }
  }
@@ -79,7 +101,7 @@ function render(){
  const {totals:t,entries,stock,dues}=calculate(rows,start,end)
  $('cards').innerHTML=['Net profit','Bikri','Kharidari','Bikay maal ki laagat','Kharchay'].map((s,i)=>'<article>'+s+'<b>'+money([t.Profit,t.Sale,t.Purchase,t.Cost,t.Expense][i])+'</b></article>').join('')
  $('summary').textContent='Wasool huay  •  Cash '+money(t.Cash)+'   /   Online '+money(t.Online)
- table('history',['Date','Type','Naam','Qty × Rate','Payment','Total'],entries.reverse().map(r=>[r.date,r.type,r.name+(r.customer?' / '+r.customer:''),r.qty+' × '+r.rate,r.mode,money(r.amount)]))
+ table('history',['Din / Waqt','Type','Naam','Qty × Rate','Payment','Total'],entries.reverse().map(r=>[stamp(r),r.type,r.name+(r.customer?' / '+r.customer:''),r.qty+' × '+r.rate,r.mode,money(r.amount)]))
  table('stock',['Item','Quantity','Avg cost','Value'],[...stock.values()].map(r=>[r.name,+r.qty.toFixed(3),money(r.avg),money(r.qty*r.avg)]))
  table('dues',['Customer','Baqaya'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[k,money(v)]))
  $('items').replaceChildren(...[...calculate(rows).stock.values()].map(r=>new Option(r.name,r.name)))
@@ -116,7 +138,8 @@ $('entry').onsubmit=async e=>{
  e.preventDefault()
  try{
  const date=$('date').value
- await commit([...rows,{date,type:$('kind').value,name:$('item').disabled?'Wasooli':$('item').value.trim(),qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:$('customer').disabled?'':$('customer').value.trim()}])
+ await commit([...rows,{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:$('kind').value,name:$('item').disabled?'Wasooli':$('item').value.trim(),qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:$('customer').disabled?'':$('customer').value.trim()}])
+ delete $('time').dataset.manual;tick()
  $('day').value=date
  $('rate').value=$('customer').value=''
  $('qty').value=1
@@ -127,7 +150,7 @@ $('entry').onsubmit=async e=>{
 $('period').onchange=$('day').onchange=render
 $('undo').onclick=async()=>{try{
  const r=rows.at(-1)
- if(confirm(r.date+' '+r.type+' '+r.name+' '+money(r.qty*r.rate)+' hataein?')) await commit(rows.slice(0,-1))
+ if(confirm(stamp(r)+' '+r.type+' '+r.name+' '+money(r.qty*r.rate)+' hataein?')) await commit(rows.slice(0,-1))
  }catch(err){alert(err.message)}
 }
 $('save').onclick=()=>{
