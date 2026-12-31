@@ -106,7 +106,8 @@ function statusButtons(entry,balances){
 function table(id,heads,data){
  const node=$(id)
  node.replaceChildren()
- if(!data.length){node.textContent='Abhi koi record nahi';return}
+ if(!data.length){node.className='empty';node.textContent=id==='dues'?'Koi payment baqaya nahi':$('search').value||$('filter').selectedIndex?'Koi matching sale nahi mili':'Is period mein koi sale nahi hai';return}
+ node.className=''
  const t=document.createElement('table')
  for(const [i,line] of [heads,...data].entries()){
    const tr=t.insertRow()
@@ -136,12 +137,18 @@ function render(){
    end=iso(d)
  }
  if(p==='Sab'){start='';end=today}
- $('range').textContent=(start?start+' — ':'Shuru se ')+end+' · Pending aakhri tareekh tak'
+ const pretty=date=>new Date(date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+ $('range').textContent=(start===end?'':start?pretty(start)+' – ':'Shuru se ')+pretty(end)
+ $('day').disabled=p==='Sab'
  const {totals:t,entries,stock,dues}=calculate(rows,start,end)
- $('cards').innerHTML=['Profit','Selling','Cost','Pending payments'].map((s,i)=>'<article>'+s+'<b>'+money([t.Profit,t.Sale,t.Cost,[...dues.values()].reduce((a,b)=>a+b,0)][i])+'</b></article>').join('')
- $('summary').textContent='Wasool huay  •  Cash '+money(t.Cash)+'   /   Online '+money(t.Online)
+ const metrics=[t.Profit,t.Sale,t.Cost,[...dues.values()].reduce((a,b)=>a+b,0)]
+ $('cards').innerHTML=['Net profit','Total sales','Total cost','Pending'].map((s,i)=>'<article><span>'+s+'</span><b>'+money(metrics[i])+'</b></article>').join('')
+ $('summary').innerHTML='<span>Received</span> Cash <b>'+money(t.Cash)+'</b> Online <b>'+money(t.Online)+'</b>'
  const {balances}=calculate(rows)
- table('history',['Din / Waqt','Product','Qty × Rate','Payment','Total','Status'],entries.filter(r=>r.type==='Sale').reverse().map(r=>[stamp(r),r.name+(r.customer?' / '+r.customer:''),r.qty+' '+r.unit+' × '+r.rate,r.channel||r.mode,money(r.amount),statusButtons(r,balances)]))
+ const query=$('search').value.trim().toLowerCase()
+ const sales=entries.filter(r=>r.type==='Sale'&&(r.name+' '+r.customer).toLowerCase().includes(query)&&(!$('filter').selectedIndex||$('filter').value===((balances.get(r.index)||0)>1e-7?'Pending':'Done')))
+ $('count').textContent=sales.length+' '+(sales.length===1?'sale':'sales')
+ table('history',['Din / Waqt','Product','Qty × Rate','Payment','Total','Status'],sales.reverse().map(r=>[stamp(r),r.name+(r.customer?' / '+r.customer:''),r.qty+' '+r.unit+' × '+r.rate,r.channel||r.mode,money(r.amount),statusButtons(r,balances)]))
  table('dues',['Customer','Baqaya'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[k||'Benaam',money(v)]))
  $('items').replaceChildren(...[...new Set(rows.filter(r=>['Sale','Purchase'].includes(r.type)).map(r=>r.name))].map(n=>new Option(n,n)))
  $('undo').disabled=rows.at(-1)?.type!=='Sale'
@@ -156,8 +163,10 @@ function update(){
  lastProduct=name
  $('quantity').style.display=unit?'grid':'none'
  $('unit').disabled=!unit||!!saved
- $('price').textContent=unit?'Rate per '+($('unit').value||'unit'):'Raqam'
- $('amount').textContent='Total '+money((unit?+$('qty').value:1)*+$('rate').value)
+ const suffix=' / '+($('unit').value||'unit')
+ $('price').textContent='Selling price'+suffix
+ $('costLabel').textContent='Purchase price'+suffix
+ $('amount').innerHTML='<span>Total</span><b>'+money(+$('qty').value*+$('rate').value)+'</b>'
 }
 async function commit(next){
  if(busy)throw Error('Sync ho raha hai, dobara koshish karein')
@@ -179,6 +188,7 @@ $('entry').onsubmit=async e=>{
  const date=$('date').value
  await commit([...rows,{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:'Sale',direct:true,pending:true,unitCost:+$('cost').value,name:$('item').disabled?'Wasooli':$('item').value.trim(),unit:$('qty').disabled?undefined:$('unit').value,qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:$('customer').disabled?'':$('customer').value.trim()}])
  delete $('time').dataset.manual;tick()
+ $('search').value='';$('filter').selectedIndex=0
  $('day').value=date
  $('cost').value=$('rate').value=$('customer').value=''
  $('qty').value=1
@@ -186,6 +196,7 @@ $('entry').onsubmit=async e=>{
  $('msg').textContent='Selling Pending mein save ho gayi'
  }catch(err){$('msg').textContent=err.message}
 }
+$('search').oninput=$('filter').onchange=render
 $('period').onchange=$('day').onchange=render
 $('undo').onclick=async()=>{try{
  const r=rows.at(-1)

@@ -1,81 +1,26 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dukaan • Roz ka hisaab</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6f2;color:#17392f;font:15px system-ui}main,header>div{max-width:1140px;margin:auto;padding:20px}header{background:#123f36;color:white}header>div,.line,section,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header>div,.line{justify-content:space-between}strong{font-size:23px;letter-spacing:-1px}h1{letter-spacing:-1px}h2{font-size:18px;margin:0 0 14px}button,input,select{font:inherit;border:1px solid #d7dfda;border-radius:9px;background:white;color:inherit;padding:11px;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.93)}header button{background:transparent;border-color:#54786d}section{align-items:stretch;margin:15px 0}article,form{background:white;border:1px solid #dee6df;border-radius:16px;padding:19px;flex:1;min-width:0}#cards article:first-child,button.primary{background:#12634f;color:white}#cards article{min-width:145px}b{display:block;font-size:21px;margin-top:7px;overflow-wrap:anywhere}small,label{display:block;margin:10px 0;font-size:13px}label input,label select,form button{display:block;width:100%;margin-top:5px}form{flex:0 0 310px}aside{flex:1;min-width:0;display:grid;gap:15px;grid-template-columns:100%}article{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:14px}td,th{padding:11px 10px;border-bottom:1px solid #edf0ed}th,small{color:#64776e;font-weight:500}td:last-child,th:last-child{text-align:right}output{color:#a53925}footer{padding:12px 0;color:#64776e} @media(max-width:720px){main{padding:12px}form,aside{flex:1 1 100%}#cards article{padding:13px;min-width:42%}b{font-size:17px}h1{margin:5px 0}}
-[hidden]{display:none!important}
-#login{max-width:380px;margin:12vh auto;padding:28px}
-#login h1{color:#12634f}button,input,select{min-height:44px;font-size:16px;min-width:0}
-#msg,#error{display:block;margin:10px 0}
-@media(max-width:720px){
- header>div{padding:12px}header nav,.line nav{width:100%;display:flex;flex-wrap:nowrap;gap:6px}
- nav>*{flex:1;padding:8px 4px;font-size:14px}
- #day{flex:2;font-size:16px}
- #cards article:first-child{flex-basis:100%}
- #cards article:first-child b{font-size:24px}
- table,tbody,tr,td{display:block;width:100%;white-space:normal}
- tr:first-child{display:none}
- tr+tr{padding:9px 0;border-top:1px solid #dee6df}
- td{display:flex;justify-content:space-between;text-align:right;gap:12px;overflow-wrap:anywhere;border:0;padding:4px 0}
- td:before{content:attr(data-label);color:#64776e;flex-shrink:0}
- #login{margin:10vh 12px}#summary{line-height:1.7}
-}
-body{background:#f1f5fa;color:#192942;font-family:"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-header{background:linear-gradient(110deg,#101d39,#173956);box-shadow:0 5px 20px #162b4514}
-header strong{color:#fff}#clock{font-size:13px;color:#72e6ce;letter-spacing:.5px;margin-left:14px}
-header button{border-color:#ffffff40;background:#ffffff0a}
-main,header>div{max-width:1240px}
-article,form{border:1px solid #e0e7f1;box-shadow:0 4px 14px #19395408}
-#login{border-top:6px solid #12ac93;box-shadow:0 25px 70px #0b30511a}
-#login h1{color:#113958}
-#cards article{font-weight:600;color:#50637d;border-top:4px solid #4286f5}
-#cards article:first-child{border:0;background:repeating-radial-gradient(circle at 110% 140%,transparent 0 13px,#ffffff13 14px 15px),linear-gradient(125deg,#07685e,#0d9d86);color:white}
-#cards article:nth-child(3){border-color:#9874df}
-#cards article:nth-child(4){border-color:#f1b24a}
-#cards article:last-child{border-color:#ed7967}
-#cards b{color:#142848;font-size:clamp(18px,1.7vw,25px)}
-#cards article:first-child b{color:white}
-#summary,#amount{background:#dff4ef;color:#086359;border-radius:12px;padding:13px 16px;font-weight:600}
-#amount{margin:16px 0 10px}
-#sync{color:#087965}
-h2{display:flex;align-items:center;gap:10px}
-h2:before{content:"";width:5px;height:20px;background:#0ab19a;border-radius:4px}
-label{font-weight:600;color:#455770}
-input,select{border-color:#d8e1ed;background:#f9fbfe;color:#132843;font-weight:400}
-:focus-visible{outline:3px solid #31baa964}
-button.primary{background:linear-gradient(115deg,#077867,#079781);padding:14px}
-th{background:#f4f7fb}
-#history td:first-child{white-space:pre-line;min-width:135px;line-height:1.6;font-size:13px}
-td:last-child{font-weight:650}
-.pill{background:#ebefff;color:#4556b6;border-radius:20px;padding:4px 9px;font-weight:600;font-size:13px}
-.Sale,.Recovery{color:#007b62;background:#ddf8ef}.Expense{color:#b6412c;background:#ffede8}
-@media(max-width:900px){form,aside{flex:1 1 100%}}
-@media(max-width:720px){#history td:first-child{color:#155d78;font-weight:600}#summary{font-size:14px}tr+tr{border-top:2px solid #edf1f6}header strong{display:flex;justify-content:space-between;width:100%;align-items:center}}
-#quantity{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-#quantity label{margin:0}#unit:disabled{opacity:1;color:#07685e;background:#dff4ef}
-.paymentState{display:grid;grid-template-columns:auto auto;gap:4px;justify-content:end}
-.paymentState button{font-size:13px;padding:6px;color:#536172;white-space:nowrap}
-.paymentState .received[aria-pressed=true]{background:#087761;border-color:#087761;color:white}
-.paymentState .waiting[aria-pressed=true]{background:#fff0cb;color:#874700;border-color:#e6b24e}
-.paymentState small{grid-column:1/-1;margin:0;color:#955300}
-@media(min-width:721px){#history td{white-space:normal;overflow-wrap:anywhere;padding:8px 4px}#history th{padding:8px 4px}#history td:nth-child(2),#history td:last-child{white-space:nowrap}}
-</style>
-<form id="login"><h1>▥ Dukaan</h1><p>Apni dukaan ka hisaab dekhein</p><label>Password<input id="pass" type="password" autocomplete="current-password" required></label><button class="primary">Login</button><output id="error"></output></form>
-<div id="shop" hidden><header><div><strong>◈ &nbsp;Dukaan <span id="clock"></span></strong><nav><button id="save">↓ Backup</button><button id="load">Restore</button><button id="logout">Logout</button><input hidden type=file id="file" accept=".json"></nav></div></header>
-<main><button id="importOld" hidden>Purana browser record import karein</button><small id="sync"></small>
-<div class="line"><h1>Selling</h1><nav><select id="period"><option>Din</option><option>Hafta</option><option>Mahina</option><option>Sab</option></select><input type=date id="day" aria-label="Report date"></nav></div>
-<small id="range"></small><section id="cards"></section><div id="summary"></div>
-<section><form id="entry"><h2>Selling</h2>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10372f"><title>Dukaan | Sales dashboard</title><link rel="stylesheet" href="style.css"></head><body>
+<form id="login"><strong><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c9f58e"/><path d="M9 8h9a10 10 0 0 1 0 20H9v-6h9a4 4 0 0 0 0-8H9zM9 16h8v4H9z" fill="#143a32"/></svg>Dukaan</strong><h1>Welcome back</h1><p>Apni dukaan ka hisaab dekhein.</p><label>Password<input id="pass" type="password" autocomplete="current-password" placeholder="Password" required></label><button class="primary">Login <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><output id="error" role="alert"></output></form>
+<div id="shop" hidden><header><div><strong><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#c9f58e"/><path d="M9 8h9a10 10 0 0 1 0 20H9v-6h9a4 4 0 0 0 0-8H9zM9 16h8v4H9z" fill="#143a32"/></svg>Dukaan</strong><span id="clock"></span><nav>
+<button id="save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Backup</button><button id="load"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>Restore</button><button id="logout"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>Logout</button><input hidden type=file id="file" accept=".json"></nav></div></header>
+<main><button id="importOld" hidden>Purana browser record import karein</button>
+<div class="line"><div><h1>Sales overview</h1><small id="range"></small></div><nav><select id="period" aria-label="Report period"><option value="Din">Daily</option><option value="Hafta">Weekly</option><option value="Mahina">Monthly</option><option value="Sab">All time</option></select><input type=date id="day" aria-label="Report date"></nav></div>
+<section id="cards"></section>
+<div class="line strip"><div id="summary"></div><small id="sync" role="status"></small></div>
+<nav class="jump"><a href="#entry">New sale</a><a href="#ledger">Sales ledger</a><a href="#pending">Pending</a></nav><section class="workspace"><form id="entry"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> New sale</h2>
+<div class="pair">
 <label>Tareekh<input required type=date id="date"></label><label>Waqt · Pakistan<input required type=time id="time"></label>
+</div>
 <label id="product">Product<input id="item" list="items" placeholder="Chawal" required></label><datalist id="items"></datalist>
 <div id="quantity"><label>Quantity<input required inputmode=decimal type=number min=".001" step=".001" id="qty" value="1"></label><label>Unit<select id="unit" required><option value="">Chunein</option></select></label></div>
-<label><span id="price"></span> (Rs)<input required inputmode=decimal type=number min=".01" step=".01" id="rate"></label>
-<label>Cost per unit (Rs)<input id="cost" type="number" inputmode="decimal" min="0" step=".01" required></label>
-<label>Payment<select id="mode"><option>Cash</option><option>Online</option></select></label>
-<label id="person">Customer (optional)<input id="customer"></label>
-<div id="amount"></div><button class="primary">+ Selling • Pending</button><output id="msg"></output>
-</form><aside><article><h2>Selling history</h2><small>Payment milne par Done dabayein.</small><div id="history"></div></article>
-<article><h2>Pending payments</h2><div id="dues"></div></article></aside></section>
-<button id="undo">Aakhri sale hataein</button>
-<footer>Record Neon database mein save hota hai. Roz backup lein. Online payment bank mein khud confirm karein.</footer></main></div>
-<script src="ledger.js"></script><script src="app.js"></script></html>
+
+<div class="pair"><label><span id="price"></span><input required inputmode=decimal type=number min=".01" step=".01" id="rate" placeholder="Rs 0"></label>
+<label><span id="costLabel"></span><input id="cost" type="number" inputmode="decimal" min="0" step=".01" placeholder="Rs 0" required></label></div>
+<div class="pair"><label>Payment<select id="mode"><option>Cash</option><option>Online</option></select></label><label id="person">Customer<input id="customer" placeholder="Optional"></label></div>
+<div id="amount"></div><button class="primary">Save as pending <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button><output id="msg" role="status"></output></form>
+<aside><article id="ledger"><div class="line"><h2>Sales ledger</h2><span id="count"></span></div>
+<div class="tools"><input type="search" id="search" placeholder="Product ya customer" aria-label="Search sales"><select id="filter" aria-label="Payment status"><option>All payments</option><option>Pending</option><option>Done</option></select></div>
+<div id="history"></div><div class="line bottom"><small>Payment milne par Done dabayein.</small><button id="undo">Aakhri sale hataein</button></div></article>
+<article id="pending"><h2>Pending payments</h2><div id="dues"></div></article></aside></section>
+<footer>Online payment apne bank mein confirm karein. Roz backup lein.</footer></main></div>
+<script src="ledger.js"></script><script src="app.js"></script></body></html>
+
