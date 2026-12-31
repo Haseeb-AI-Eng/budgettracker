@@ -42,7 +42,7 @@ async function refresh(action='read'){
   if(version!==result.version){
     rows=result.entries
     version=result.version
-    render()
+    render();update()
   }
   $('importOld').hidden=rows.length>0||!localStorage.getItem(key)
   $('login').hidden=true
@@ -101,12 +101,14 @@ function render(){
  const {totals:t,entries,stock,dues}=calculate(rows,start,end)
  $('cards').innerHTML=['Net profit','Bikri','Kharidari','Bikay maal ki laagat','Kharchay'].map((s,i)=>'<article>'+s+'<b>'+money([t.Profit,t.Sale,t.Purchase,t.Cost,t.Expense][i])+'</b></article>').join('')
  $('summary').textContent='Wasool huay  •  Cash '+money(t.Cash)+'   /   Online '+money(t.Online)
- table('history',['Din / Waqt','Type','Naam','Qty × Rate','Payment','Total'],entries.reverse().map(r=>[stamp(r),r.type,r.name+(r.customer?' / '+r.customer:''),r.qty+' × '+r.rate,r.mode,money(r.amount)]))
- table('stock',['Item','Quantity','Avg cost','Value'],[...stock.values()].map(r=>[r.name,+r.qty.toFixed(3),money(r.avg),money(r.qty*r.avg)]))
+ table('history',['Din / Waqt','Type','Naam','Qty × Rate','Payment','Total'],entries.reverse().map(r=>[stamp(r),r.type,r.name+(r.customer?' / '+r.customer:''),['Purchase','Sale'].includes(r.type)?r.qty+' '+r.unit+' × '+r.rate:'—',r.mode,money(r.amount)]))
+ table('stock',['Item','Quantity','Avg cost','Value'],[...stock.values()].map(r=>[r.name,(+r.qty.toFixed(3))+' '+r.unit,money(r.avg),money(r.qty*r.avg)]))
  table('dues',['Customer','Baqaya'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[k,money(v)]))
  $('items').replaceChildren(...[...calculate(rows).stock.values()].map(r=>new Option(r.name,r.name)))
  $('undo').disabled=!rows.length
 }
+for(const u of units)$('unit').add(new Option(u,u))
+let lastProduct=null
 function update(){
  const type=$('kind').value,unit=['Sale','Purchase'].includes(type),rec=type==='Recovery'
  $('mode').options[2].disabled=type!=='Sale'
@@ -117,7 +119,13 @@ function update(){
    $(id).disabled=!show
    $(id).required=show
  }
- $('price').textContent=unit?'Rate per unit':'Raqam'
+ const name=$('item').value.trim().toLowerCase()
+ const saved=productUnits(rows).get(name)
+ if(saved||name!==lastProduct)$('unit').value=saved||suggestUnit(name)
+ lastProduct=name
+ $('quantity').style.display=unit?'grid':'none'
+ $('unit').disabled=!unit||!!saved
+ $('price').textContent=unit?'Rate per '+($('unit').value||'unit'):'Raqam'
  $('amount').textContent='Total '+money((unit?+$('qty').value:1)*+$('rate').value)
 }
 async function commit(next){
@@ -138,7 +146,7 @@ $('entry').onsubmit=async e=>{
  e.preventDefault()
  try{
  const date=$('date').value
- await commit([...rows,{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:$('kind').value,name:$('item').disabled?'Wasooli':$('item').value.trim(),qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:$('customer').disabled?'':$('customer').value.trim()}])
+ await commit([...rows,{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:$('kind').value,name:$('item').disabled?'Wasooli':$('item').value.trim(),unit:$('qty').disabled?undefined:$('unit').value,qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:$('customer').disabled?'':$('customer').value.trim()}])
  delete $('time').dataset.manual;tick()
  $('day').value=date
  $('rate').value=$('customer').value=''

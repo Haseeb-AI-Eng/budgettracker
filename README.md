@@ -26,3 +26,5 @@ On the original device, sign in and import browser entries into an empty ledger 
 Run npm ci and npm test. Use vercel dev with separate development credentials and a test database. Deploy the repository root on Vercel as Other, with no build command. Mobile layouts stack report fields and support decimal input.
 
 Transactions show weekday, date and Pakistan time. The time defaults to the current Pakistan time and can be adjusted before saving. Older entries without a time show the weekday and date only. Same-day costing follows entry order.
+
+Common product names suggest a unit. Check or change it on the first entry, then use the same product name to reuse that unit. For unknown products select a unit once. Older records show suggested labels until a unit is saved. No quantities or prices are converted. Use distinct names for distinct packaging.

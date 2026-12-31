@@ -14,3 +14,8 @@ assert.throws(()=>calc([...rows,row('Recovery',1,3000)]))
 console.log('Ledger tests passed')
 assert.throws(()=>calc([{...rows[0],time:'24:01'}]))
 assert.equal(calc([{...rows[0],time:'12:30'}]).entries[0].time,'12:30')
+for(const [name,unit] of [['Chawal','kg'],['Rice','kg'],['Bananas','dozen'],['Oranges','dozen'],['Doodh','litre']]){
+ assert.equal(calc([{...rows[0],name}]).entries[0].unit,unit)
+}
+assert.equal(calc([{...rows[0],unit:'bag'},rows[2]]).entries[1].unit,'bag')
+assert.throws(()=>calc([{...rows[0],unit:'bag'},{...rows[2],unit:'kg'}]))

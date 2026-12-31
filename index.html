@@ -51,6 +51,8 @@ td:last-child{font-weight:650}
 .Sale,.Recovery{color:#007b62;background:#ddf8ef}.Expense{color:#b6412c;background:#ffede8}
 @media(max-width:900px){form,aside{flex:1 1 100%}}
 @media(max-width:720px){#history td:first-child{color:#155d78;font-weight:600}#summary{font-size:14px}tr+tr{border-top:2px solid #edf1f6}header strong{display:flex;justify-content:space-between;width:100%;align-items:center}}
+#quantity{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#quantity label{margin:0}#unit:disabled{opacity:1;color:#07685e;background:#dff4ef}
 </style>
 <form id="login"><h1>▥ Dukaan</h1><p>Apni dukaan ka hisaab dekhein</p><label>Password<input id="pass" type="password" autocomplete="current-password" required></label><button class="primary">Login</button><output id="error"></output></form>
 <div id="shop" hidden><header><div><strong>◈ &nbsp;Dukaan <span id="clock"></span></strong><nav><button id="save">↓ Backup</button><button id="load">Restore</button><button id="logout">Logout</button><input hidden type=file id="file" accept=".json"></nav></div></header>
@@ -60,8 +62,8 @@ td:last-child{font-weight:650}
 <section><form id="entry"><h2>Nayi entry</h2>
 <label>Entry type<select id="kind"><option value="Purchase">Kharidari</option><option value="Sale">Bikri</option><option value="Expense">Kharcha</option><option value="Recovery">Udhaar ki wasooli</option></select></label>
 <label>Tareekh<input required type=date id="date"></label><label>Waqt · Pakistan<input required type=time id="time"></label>
-<label id="product">Item ya kharchay ka naam<input id="item" list="items" placeholder="Chawal (kg)" required></label><datalist id="items"></datalist>
-<label id="quantity">Quantity<input required inputmode=decimal type=number min=".001" step=".001" id="qty" value="1"></label>
+<label id="product">Item ya kharchay ka naam<input id="item" list="items" placeholder="Chawal" required></label><datalist id="items"></datalist>
+<div id="quantity"><label>Quantity<input required inputmode=decimal type=number min=".001" step=".001" id="qty" value="1"></label><label>Unit<select id="unit" required><option value="">Chunein</option></select></label></div>
 <label><span id="price"></span> (Rs)<input required inputmode=decimal type=number min=".01" step=".01" id="rate"></label>
 <label>Payment<select id="mode"><option>Cash</option><option>Online</option><option>Udhaar</option></select></label>
 <label id="person">Customer ka naam / phone<input id="customer"></label>
