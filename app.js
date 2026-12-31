@@ -143,7 +143,7 @@ function statusButtons(entry,balances){
   group.append(label)
   const select=document.createElement('select')
   select.setAttribute('aria-label',title+' status')
-  for(const value of ['Done','Pending'])select.add(new Option(value,value))
+  for(const value of ['Done','Pending'])select.add(new Option(title==='Payment'?(value==='Pending'?'Loan':'Paid'):value,value))
   select.value=pending?'Pending':'Done'
   select.onchange=()=>onChange(select.value==='Pending',select)
   group.append(select)
@@ -327,7 +327,7 @@ function renderCustomerPage(summary=calculate(rows,'',today)){
   return [stamp(r),orderDetails(r),money(r.amount),money(paid),money(Math.max(0,r.amount-paid)),money(loan),statusButtons(r,summary.balances)]
  }))
  const payments=rows.map((row,index)=>({...row,index})).filter(r=>r.type==='Recovery'&&(r.customerId||r.customer.trim().toLowerCase())===key).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index)
- table('customerPayments',['Date / Time','Activity','Amount','Method','Status'],payments.map(r=>[stamp({...r,date:r.paidOn||r.date}),'Loan repayment',money(r.qty*r.rate),r.mode,r.pending?'Pending':'Done']))
+ table('customerPayments',['Date / Time','Activity','Amount','Method','Status'],payments.map(r=>[stamp({...r,date:r.paidOn||r.date}),'Loan repayment',money(r.qty*r.rate),r.mode,r.pending?'Unpaid':'Paid']))
 }
 window.addEventListener('hashchange',()=>{renderCustomerPage();window.scrollTo(0,0)})
 for(const u of units)$('unit').add(new Option(u,u))
