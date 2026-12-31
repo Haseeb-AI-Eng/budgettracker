@@ -77,3 +77,15 @@ assert.throws(()=>calc([{...direct,customerId:'C9999'}]))
  assert.equal(calc([...clients,{...order,pending:false}]).totals.Profit,5000)
  assert.throws(()=>calc([...clients,{...order,rate:55}]))
 }
+{
+ const stock={type:'Stock',kind:'Opening',storeId:'S1',name:'Sugar',unit:'kg',qty:500,date:'2026-12-31'}
+ const order={...stock,type:'Sale',direct:true,qty:400,rate:50,unitCost:40,mode:'Cash',customer:'A',pending:true,delivered:false}
+ const base=[stock,{...stock,kind:'Restock',qty:100},{...stock,storeId:'S2',qty:10}]
+ assert.equal(calc(base).totals.Sale,0)
+ assert.doesNotThrow(()=>calc([...base,order]))
+ assert.throws(()=>calc([...base,order,{...order,qty:201}]))
+ assert.throws(()=>calc([...base,{...order,storeId:'S2'}]))
+ assert.throws(()=>calc([...base,{...order,storeId:'S3'}]))
+ assert.throws(()=>calc([...base,stock]))
+ assert.doesNotThrow(()=>calc([...base,{...order,delivered:true},{...order,qty:200}]))
+}

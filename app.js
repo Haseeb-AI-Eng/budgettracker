@@ -82,7 +82,7 @@ function nextCustomerId(source){
 }
 function hasTransactions(source){return source.some(r=>r.type!=='Customer')}
 function lastTransactionIndex(){
- for(let i=rows.length-1;i>=0;i--)if(rows[i].type!=='Customer')return i
+ for(let i=rows.length-1;i>=0;i--)if(!['Customer','Store','Stock'].includes(rows[i].type))return i
  return -1
 }
 async function request(action,data={}){
@@ -197,7 +197,7 @@ function table(id,heads,data){
  node.replaceChildren()
  if(!data.length){
   node.className='empty'
-  node.textContent={customerDirectory:'No customers yet',customerOrders:'No orders for this customer',customerPayments:'No loan payments recorded'}[id]||($('search').value||$('filter').selectedIndex?'No matching sales':'No sales for this period')
+  node.textContent={storeProducts:'No products in this store yet.',stockLog:'No additions yet.',customerDirectory:'No customers yet',customerOrders:'No orders for this customer',customerPayments:'No loan payments recorded'}[id]||($('search').value||$('filter').selectedIndex?'No matching sales':'No sales for this period')
   return
  }
  node.className=''
@@ -244,15 +244,16 @@ function render(){
  $('cards').innerHTML=['Net profit','Total sales','Total cost','Customer loans'].map((s,i)=>'<article><span>'+s+'</span><b>'+money(metrics[i])+'</b></article>').join('')
  $('summary').innerHTML='<span>Received</span> Cash <b>'+money(t.Cash)+'</b> Online <b>'+money(t.Online)+'</b>'
  const all=calculate(rows,'',today)
+ renderStores()
  const {balances,customers}=all
  const query=$('search').value.trim().toLowerCase()
  const sales=entries.filter(r=>r.type==='Sale'&&(englishProduct(r.name)+' '+r.name+' '+r.customer+' '+(r.customerId||'')).toLowerCase().includes(query)&&(!$('filter').selectedIndex||$('filter').value===(balances.has(r.index)?(balances.get(r.index)>1e-7?'Pending':'Done'):(r.pending?'Pending':'Done'))))
  $('count').textContent=sales.length+' '+(sales.length===1?'sale':'sales')
- table('history',['Date / Time','Product','Client','Qty × Rate','Method','Total','Status'],sales.reverse().map(r=>[stamp(r),r.items?r.items.map(i=>i.name).join(' / '):englishProduct(r.name),customers.get(r.customerId||r.customer.trim().toLowerCase())?customerLink(customers.get(r.customerId||r.customer.trim().toLowerCase())):'—',r.items?orderDetails(r):r.qty+' '+r.unit+' × '+r.rate,r.channel||(r.mode==='Udhaar'?'Credit':r.mode),money(r.amount),statusButtons(r,balances)]))
+ table('history',['Date / Time','Product','Client','Qty × Rate','Method','Total','Status'],sales.reverse().map(r=>[stamp(r),(r.items?r.items.map(i=>i.name).join(' / '):englishProduct(r.name))+storeLabel(r),customers.get(r.customerId||r.customer.trim().toLowerCase())?customerLink(customers.get(r.customerId||r.customer.trim().toLowerCase())):'—',r.items?orderDetails(r):r.qty+' '+r.unit+' × '+r.rate,r.channel||(r.mode==='Udhaar'?'Credit':r.mode),money(r.amount),statusButtons(r,balances)]))
  const amounts=customerAmounts(all)
  table('customerDirectory',['ID','Customer','Orders','Total paid','Pending delivery','Pending payment','Outstanding loan','Completed value'],[...customers.values()].filter(c=>(c.name+' '+c.id).toLowerCase().includes($('findClient').value.trim().toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).map(c=>[c.id,customerLink(c,false),c.orders,money(c.paid),money(amounts.get(c.key).delivery),money(amounts.get(c.key).payment),money(c.loan),money(amounts.get(c.key).completed)]))
  fillCustomerSelect($('customerId'),$('customerId').value)
- $('items').replaceChildren(...[...new Set(rows.filter(r=>['Sale','Purchase'].includes(r.type)).flatMap(r=>(r.items||[r]).map(i=>englishProduct(i.name))))].map(n=>new Option(n,n)))
+ $('items').replaceChildren(...[...new Set(rows.filter(r=>['Sale','Purchase','Stock'].includes(r.type)).flatMap(r=>(r.items||[r]).map(i=>englishProduct(i.name))))].map(n=>new Option(n,n)))
  const undoIndex=lastTransactionIndex()
  $('undo').disabled=undoIndex<0||rows[undoIndex].type!=='Sale'
  renderCustomerPage(all)
@@ -283,9 +284,10 @@ function customerAmounts(summary){
 }
 function renderCustomerPage(summary=calculate(rows,'',today)){
  const key=new URLSearchParams(location.hash.slice(1)).get('customer')?.trim()
+ $('storesPage').hidden=location.hash!=='#stores'
  $('directoryPage').hidden=location.hash!=='#customers'
  if(!key){
-  $('dashboardPage').hidden=!$('directoryPage').hidden
+  $('dashboardPage').hidden=!$('directoryPage').hidden||!$('storesPage').hidden
   $('customerPage').hidden=true
   return
  }
@@ -323,7 +325,7 @@ function renderCustomerPage(summary=calculate(rows,'',today)){
  table('customerOrders',['Date / Time','Product','Order total','Paid to date','Unpaid','Loan balance','Status'],orders.map(r=>{
   const loan=summary.balances.get(r.index)||0
   const paid=summary.balances.has(r.index)?Math.max(0,r.amount-loan):r.paidOn?(r.paidOn<=today?r.paidAmount||0:0):!r.pending&&r.mode!=='Udhaar'?r.amount:r.paidAmount||0
-  return [stamp(r),orderDetails(r),money(r.amount),money(paid),money(Math.max(0,r.amount-paid)),money(loan),statusButtons(r,summary.balances)]
+  return [stamp(r),orderDetails(r)+storeLabel(r),money(r.amount),money(paid),money(Math.max(0,r.amount-paid)),money(loan),statusButtons(r,summary.balances)]
  }))
  const payments=rows.map((row,index)=>({...row,index})).filter(r=>r.type==='Recovery'&&(r.customerId||r.customer.trim().toLowerCase())===key).sort((a,b)=>b.date.localeCompare(a.date)||b.index-a.index)
  table('customerPayments',['Date / Time','Activity','Amount','Method','Status'],payments.map(r=>[stamp({...r,date:r.paidOn||r.date}),'Loan repayment',money(r.qty*r.rate),r.mode,r.pending?'Unpaid':'Paid']))
@@ -387,6 +389,7 @@ function update(){
  const suffix=' / '+($('unit').value||'unit')
  $('price').textContent='Selling price'+suffix
  $('costLabel').textContent='Purchase price'+suffix
+ showAvailable($('entry'))
  $('amount').innerHTML='<span>Total</span><b>'+money(+$('qty').value*+$('rate').value+extras($('entry')).reduce((n,i)=>n+i.qty*i.rate,0))+'</b>'
 }
 async function commit(next){
@@ -421,7 +424,7 @@ $('entry').onsubmit=async e=>{
  const delivered=$('deliveryStatus').value==='Done'
  const customer=rows.find(r=>r.type==='Customer'&&r.customerId===$('customerId').value)
  if(!customer)throw Error('Select a customer.')
- await commit([...rows,addItems($('entry'),{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:'Sale',direct:true,pending:$('paymentStatus').value==='Pending',delivered,...(delivered?{deliveredOn:date}:{}),unitCost:+$('cost').value,name:englishProduct($('item').value.trim()),unit:$('qty').disabled?undefined:$('unit').value,qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:customer.customer,customerId:customer.customerId})])
+ await commit([...rows,addItems($('entry'),{date,time:$('time').dataset.manual?$('time').value:pkTime(),type:'Sale',storeId:$('storeId').value,direct:true,pending:$('paymentStatus').value==='Pending',delivered,...(delivered?{deliveredOn:date}:{}),unitCost:+$('cost').value,name:englishProduct($('item').value.trim()),unit:$('qty').disabled?undefined:$('unit').value,qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:customer.customer,customerId:customer.customerId})])
  $('entry').querySelector('.moreItems').replaceChildren()
  delete $('time').dataset.manual;tick()
  $('search').value='';$('filter').selectedIndex=0
@@ -458,6 +461,7 @@ $('file').onchange=async e=>{
  e.target.value=''
 }
 $('retry').onclick=()=>location.reload()
+initStores()
 update()
 refresh().finally(()=>{
  if($('shop').hidden&&$('login').hidden){
@@ -502,6 +506,11 @@ function openEditor(entry,revision,balances){
   mode:source.channel||source.mode,customerId:source.customerId,unit:first.unit||entry.unit,
   deliveryStatus:source.delivered===false?'Pending':'Done',paymentStatus:paymentPending?'Pending':'Done'
  }))get(key).value=value
+ if(!source.storeId){
+   get('storeId').required=false
+   get('storeId').options[0].textContent='Previous order (unassigned)'
+ }
+ get('storeId').value=source.storeId||''
  get('time').required=!!source.time
  get('date').max=source.paidOn||new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})
  if(!source.direct)get('cost').disabled=true
@@ -524,6 +533,7 @@ function openEditor(entry,revision,balances){
    const unit=get('unit').value||'unit'
    get('price').textContent='Selling price / '+unit
    get('costLabel').textContent=source.direct?'Purchase price / '+unit:'Stock cost / '+unit
+   showAvailable(form,entry.index)
    get('amount').textContent='Total  '+money(+get('qty').value*+get('rate').value+extras(form).reduce((n,i)=>n+i.qty*i.rate,0))
  }
  form.oninput=()=>{preview();get('msg').textContent=''}
@@ -546,6 +556,7 @@ function openEditor(entry,revision,balances){
        const deliveryDate=source.delivered===false?today:source.deliveredOn||source.date
        sale.deliveredOn=deliveryDate<date?date:deliveryDate<today?deliveryDate:today
      }else delete sale.deliveredOn
+     if(get('storeId').value)sale.storeId=get('storeId').value
      if(source.direct){sale.unitCost=+get('cost').value;addItems(form,sale)}
      if(source.mode!=='Udhaar')sale.mode=get('mode').value
      if(pending&&!paymentPending){
@@ -604,3 +615,80 @@ $('customerDirectory').addEventListener('click',event=>{
  const link=event.target.closest('tr')?.querySelector('a')
  if(link)location.hash=link.hash
 })
+
+function storeLabel(r){
+ return r.storeId?'\n'+storeData.get(r.storeId).name:''
+}
+var storeData
+function fillStores(field,blank){
+ const selected=field.value
+ field.replaceChildren()
+ if(blank)field.add(new Option('Select store',''))
+ for(const [id,store] of storeData)field.add(new Option(store.name,id))
+ field.value=storeData.has(selected)?selected:blank?'':storeIds[0]
+}
+function showAvailable(form,editing=-1){
+ const field=form.querySelector('[id$="storeId"]')
+ const store=storeData?.get(field.value)
+ const note=form.querySelector('.available')
+ note.textContent=''
+ if(!store)return
+ const names=new Set(Array.from(form.querySelectorAll('[id$="item"],.product'),el=>englishProduct(el.value.trim()).toLowerCase()).filter(Boolean))
+ note.textContent=Array.from(names,name=>{
+   const product=store.products.get(name)
+   const prior=rows[editing]
+   const credit=prior?.storeId===field.value?(prior.items||[prior]).reduce((sum,i)=>sum+(i.name.toLowerCase()===name?i.qty:0),0):0
+   return product?product.name+': '+(+(product.available+credit).toFixed(3))+' '+product.unit+' available':name+': no stock'
+ }).join(' • ')
+}
+function renderStores(){
+ storeData=inventory(rows)
+ fillStores($('storeId'),true)
+ fillStores($('storeView'),false)
+ const id=$('storeView').value
+ const products=[...storeData.get(id).products.values()]
+ table('storeProducts',['Product','Unit','Added','Sent','On hand','Reserved','Available'],products.map(p=>[p.name,p.unit,+p.added.toFixed(3),+p.sent.toFixed(3),p.onHand,+p.reserved.toFixed(3),p.available]))
+ const log=rows.filter(r=>r.type==='Stock'&&r.storeId===id).reverse()
+ table('stockLog',['Date','Type','Product','Added'],log.map(r=>[r.date,r.kind,r.name,r.qty+' '+r.unit]))
+ $('undoStock').disabled=!log.length
+ stockPreview()
+ showAvailable($('entry'))
+}
+function stockPreview(){
+ const name=englishProduct($('stockName').value.trim()).toLowerCase()
+ const current=storeData.get($('storeView').value).products.get(name)
+ const unit=productUnits(rows).get(name)
+ $('stockUnit').disabled=!!unit
+ $('stockUnit').value=unit||suggestUnit(name)
+ $('stockKind').value=current?'Restock':'Opening'
+ $('stockHint').textContent=current?'On hand: '+current.onHand+' '+current.unit+'. New stock adds to this quantity.':'Enter the starting quantity for this product.'
+}
+function initStores(){
+ for(const unit of units)$('stockUnit').add(new Option(unit,unit))
+ renderStores()
+ $('storeView').onchange=()=>{$('stockMsg').textContent='';renderStores()}
+ $('stockName').oninput=()=>{$('stockMsg').textContent='';stockPreview()}
+ $('stockForm').onsubmit=async e=>{
+   e.preventDefault()
+   const storeId=$('storeView').value
+   const row={type:'Stock',storeId,kind:$('stockKind').value,name:englishProduct($('stockName').value.trim()),qty:+$('stockQty').value,unit:$('stockUnit').value,date:new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})}
+   try{
+     await commit([...rows,row])
+     $('stockQty').value=''
+     $('stockMsg').textContent=row.qty+' '+row.unit+' of '+row.name+' added to '+storeData.get(storeId).name
+   }catch(err){$('stockMsg').textContent=err.message}
+ }
+ $('renameStore').onclick=async()=>{
+   const storeId=$('storeView').value
+   const name=prompt('Store name',storeData.get(storeId).name)?.trim()
+   if(!name)return
+   try{await commit([...rows.filter(r=>r.type!=='Store'||r.storeId!==storeId),{type:'Store',storeId,name}])}catch(err){alert(err.message)}
+ }
+ $('undoStock').onclick=async()=>{
+   const id=$('storeView').value
+   const last=rows.findLast(r=>r.type==='Stock'&&r.storeId===id)
+   if(last&&confirm('Remove '+last.qty+' '+last.unit+' of '+last.name+' from '+storeData.get(id).name+'?')){
+     try{await commit(rows.filter(r=>r!==last));$('stockMsg').textContent='Addition removed.'}catch(err){alert(err.message)}
+   }
+ }
+}

@@ -31,3 +31,9 @@ Open #customers for the searchable directory. Each new customer receives an ID. 
 
 Use Add item for additional products or separate prices for one product. An order has one customer, delivery state and payment state. Line quantities, prices and costs are stored separately. Edit the order to update any line.
 
+
+## Store inventory
+
+Open #stores and select one of the three stores. Rename each as needed. Record current opening balances once per product per store, then use Restock for later deliveries. Quantities are added, never replaced. Use the same product name and unit throughout. Stock additions do not count as sales or expenses.
+
+Select Send from for new orders. A single store supplies all lines in an order. Pending delivery reserves stock. Delivered orders reduce on-hand units, regardless of payment. Available = on hand minus reserved. Edits, cancellations and delivery changes recalculate inventory. Insufficient stock is blocked. Historical orders without a store do not affect opening balances. Inventory is a current snapshot, not a historical stock statement.

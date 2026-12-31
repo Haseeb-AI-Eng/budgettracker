@@ -179,3 +179,15 @@ dialog::backdrop{background:#08282099;backdrop-filter:blur(3px)}
  scrollbar-color:#71988b #edf3ef;
 }
 #history th{position:sticky;top:0;z-index:1;background:#f4f7f6;box-shadow:0 1px #dfe6e2}
+
+#storesPage>.line{margin:16px 0}
+#storesPage .workspace{margin-bottom:40px}
+#stockForm{display:grid;gap:16px}
+#storeProducts,#stockLog{overflow:auto;max-height:55vh;margin:12px 0}
+#storeProducts th,#stockLog th{position:sticky;top:0}
+#storeProducts td:last-child,.available{color:#086450;font-weight:650}
+.available:empty{display:none}
+#storeProducts td,#stockLog td{white-space:nowrap}
+#storeView{max-width:100%;width:230px}
+#history td:nth-child(2){white-space:pre-line}
+@media(max-width:760px){#storeView{width:100%}#storesPage .workspace{display:grid;grid-template-columns:100%}}

@@ -16,7 +16,7 @@ function productUnits(rows){
      if(!Array.isArray(row.items)||row.items.length<2||row.type!=='Sale'||!row.direct||row.qty!==1||row.items.some(i=>typeof i.name!=='string'||!i.name.trim()||!units.includes(i.unit)||![i.qty,i.rate,i.unitCost].every(Number.isFinite)||i.qty<=0||i.rate<=0||i.unitCost<0)||row.items.reduce((n,i)=>n+i.qty*i.rate,0)!==row.rate||row.items.reduce((n,i)=>n+i.qty*i.unitCost,0)!==row.unitCost)throw Error('Check order items and totals')
    }
    for(const r of row.items||[row]){
-   if(!['Purchase','Sale'].includes(row.type)||r.unit===undefined)continue
+   if(!['Purchase','Sale','Stock'].includes(row.type)||r.unit===undefined)continue
    const key=r.name.trim().toLowerCase()
    if(!units.includes(r.unit)||(map.has(key)&&map.get(key)!==r.unit))throw Error('Check the product unit')
    map.set(key,r.unit)
@@ -72,6 +72,39 @@ function calculateLoans(rows,end){
  return {dues,balances}
 }
 
+const storeIds=['S1','S2','S3']
+function inventory(rows){
+ const stores=new Map(storeIds.map((id,i)=>[id,{name:'Store '+(i+1),products:new Map()}]))
+ const movements=rows.filter(row=>row.type==='Stock'||row.type==='Store'||(row.type==='Sale'&&row.storeId!==undefined))
+ for(const row of movements){
+   const store=stores.get(row.storeId)
+   if(!store)throw Error('Select a valid store.')
+   if(row.type==='Store'){
+     if(typeof row.name!=='string'||!row.name.trim()||row.name.length>48)throw Error('Check store name.')
+     store.name=row.name.trim()
+     continue
+   }
+   if(row.type==='Stock'&&(!['Opening','Restock'].includes(row.kind)||!/^\d{4}-\d{2}-\d{2}$/.test(row.date)||new Date(row.date).toISOString().slice(0,10)!==row.date||row.items!==undefined))throw Error('Check stock entry.')
+   for(const item of row.items||[row]){
+     if(typeof item.name!=='string'||!item.name.trim()||!units.includes(item.unit)||!Number.isFinite(item.qty)||item.qty<=0||item.qty>1e10)throw Error('Check product, quantity and unit.')
+     const key=item.name.trim().toLowerCase()
+     const p=store.products.get(key)||{name:item.name.trim(),unit:item.unit,added:0,reserved:0,sent:0}
+     if(row.type==='Stock'){
+       if(row.kind==='Opening'&&p.added)throw Error('Stock already exists. Choose Restock to add more.')
+       p.added+=item.qty
+     }else if(row.delivered===false)p.reserved+=item.qty
+     else p.sent+=item.qty
+     store.products.set(key,p)
+   }
+ }
+ if(new Set([...stores.values()].map(s=>s.name.toLowerCase())).size!==stores.size)throw Error('Store names must be unique.')
+ for(const store of stores.values())for(const p of store.products.values()){
+   p.onHand=+(p.added-p.sent).toFixed(3)
+   p.available=+(p.onHand-p.reserved).toFixed(3)
+   if(p.available<0)throw Error(store.name+' needs '+(-p.available)+' more '+p.unit+' of '+p.name+'. Check quantity or add stock.')
+ }
+ return stores
+}
 function calculate(rows, start='', end='9999-12-31') {
   const customerRecords=new Map()
   for(const row of rows){
@@ -82,6 +115,7 @@ function calculate(rows, start='', end='9999-12-31') {
     customerRecords.set(row.customerId,{key:row.customerId,id:row.customerId,name:row.customer.trim(),orders:0,sales:0,paid:0,loan:0})
   }
   const savedUnits=productUnits(rows)
+  inventory(rows)
   const stock=new Map()
   const totals={Sale:0,Purchase:0,Expense:0,Cost:0,Profit:0,Cash:0,Online:0}
   const entries=[],customers=customerRecords
@@ -92,7 +126,7 @@ function calculate(rows, start='', end='9999-12-31') {
     if(!customers.has(key))customers.set(key,{key,id:'',name:name.trim(),orders:0,sales:0,paid:0,loan:0})
     return customers.get(key)
   }
-  for(const r of rows.map((row,index)=>({...row,index})).filter(row=>row.type!=='Customer').sort((a,b)=>a.date.localeCompare(b.date))){
+  for(const r of rows.map((row,index)=>({...row,index})).filter(row=>!['Customer','Stock','Store'].includes(row.type)).sort((a,b)=>a.date.localeCompare(b.date))){
     const {date,type,name,qty,rate,mode,customer}=r
     if(r.time!==undefined&&(typeof r.time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))) throw Error("Check the time")
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date).toISOString().slice(0,10)!==date ||
