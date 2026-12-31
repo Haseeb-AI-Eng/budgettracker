@@ -231,7 +231,14 @@ $('file').onchange=async e=>{
  }catch(err){alert(err.message)}
  e.target.value=''
 }
-update();refresh()
+$('retry').onclick=()=>location.reload()
+update()
+refresh().finally(()=>{
+ if($('shop').hidden&&$('login').hidden){
+   $('bootText').textContent='Unable to load your account.'
+   $('retry').hidden=false
+ }else $('boot').hidden=true
+})
 $('reveal').onclick=()=>{
  const show=$('pass').type==='password'
  $('pass').type=show?'text':'password'
@@ -321,4 +328,6 @@ function openEditor(entry,revision){
  preview()
  dialog.showModal()
 }
+
+
 

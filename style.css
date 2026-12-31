@@ -143,3 +143,4 @@ dialog::backdrop{background:#08282099;backdrop-filter:blur(3px)}
 .paymentState .editSale:hover{background:#d5ecdf}
 @media(max-width:760px){.paymentState .editSale{min-width:44px}}
 @media(max-width:380px){#history td:last-child{flex-wrap:wrap}.paymentState{margin-left:auto}}
+#boot{min-height:100dvh;display:grid;align-content:center;justify-items:center;gap:12px;color:var(--green)}#bootText{color:var(--muted)}
