@@ -60,6 +60,56 @@ $('importOld').onclick=async()=>{
  }catch(err){alert(err.message)}
 }
 setInterval(()=>{if(!document.hidden&&!$('shop').hidden)refresh()},30000)
+function statusButtons(entry,balances){
+ const box=document.createElement('div')
+ box.className='paymentState'
+ const id=entry.index, row=rows[id]
+ const left=balances.get(id)
+ const pending=left===undefined?!!row.pending:left>1e-7
+ const currentVersion=version
+ for(const [label,wantPending] of [['✓ Done',false],['◷ Pending',true]]){
+  const button=document.createElement('button')
+  button.textContent=label
+  button.className=wantPending?'waiting':'received'
+  button.setAttribute('aria-pressed',String(pending===wantPending))
+  button.onclick=async()=>{
+    if(pending===wantPending)return
+    if(version!==currentVersion)return
+    const next={...row,pending:wantPending}
+    const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})
+    if(wantPending){
+      if(left!==undefined&&!row.paidOn)return alert('Is bikri ki wasooli alag entry mein hai. Us wasooli ko Pending karein.')
+      delete next.paidOn
+      delete next.paidAmount
+      delete next.channel
+      if(row.type==='Sale'&&!row.customer.trim()){
+        const customer=prompt('Baqaya ke liye customer ka naam ya phone')
+        if(!customer?.trim())return
+        next.customer=customer.trim()
+      }
+    }else{
+      next.paidOn=date
+      if(row.type==='Sale'){
+        const channel=prompt(money(left)+' wasool huay? Cash ya Online likhein',row.mode==='Online'?'Online':'Cash')
+        if(channel===null)return
+        next.channel=({cash:'Cash',online:'Online'})[channel.trim().toLowerCase()]
+        if(!['Cash','Online'].includes(next.channel))return alert('Cash ya Online chunein')
+        next.paidAmount=(row.paidAmount||0)+left
+        next.pending=false
+      }
+    }
+    try{await commit(rows.map((r,i)=>i===id?next:r))}
+    catch(err){alert(err.message)}
+  }
+  box.append(button)
+ }
+ if(left>1e-7){
+   const note=document.createElement('small')
+   note.textContent='Baqaya '+money(left)
+   box.append(note)
+ }
+ return box
+}
 function table(id,heads,data){
  const node=$(id)
  node.replaceChildren()
@@ -70,7 +120,8 @@ function table(id,heads,data){
    for(const value of line){
      const cell=document.createElement(i?'td':'th')
      cell.dataset.label=heads[tr.cells.length]
-     cell.textContent=value
+     if(value instanceof HTMLElement)cell.append(value)
+     else cell.textContent=value
      if(id==='history'&&i&&tr.cells.length===1){
        const pill=document.createElement('span')
        pill.className='pill '+value
@@ -101,9 +152,10 @@ function render(){
  const {totals:t,entries,stock,dues}=calculate(rows,start,end)
  $('cards').innerHTML=['Net profit','Bikri','Kharidari','Bikay maal ki laagat','Kharchay'].map((s,i)=>'<article>'+s+'<b>'+money([t.Profit,t.Sale,t.Purchase,t.Cost,t.Expense][i])+'</b></article>').join('')
  $('summary').textContent='Wasool huay  •  Cash '+money(t.Cash)+'   /   Online '+money(t.Online)
- table('history',['Din / Waqt','Type','Naam','Qty × Rate','Payment','Total'],entries.reverse().map(r=>[stamp(r),r.type,r.name+(r.customer?' / '+r.customer:''),['Purchase','Sale'].includes(r.type)?r.qty+' '+r.unit+' × '+r.rate:'—',r.mode,money(r.amount)]))
+ const {balances}=calculate(rows)
+ table('history',['Din / Waqt','Type','Naam','Qty × Rate','Payment','Total','Status'],entries.reverse().map(r=>[stamp(r),r.type,r.name+(r.customer?' / '+r.customer:''),['Purchase','Sale'].includes(r.type)?r.qty+' '+r.unit+' × '+r.rate:'—',r.channel||(r.pending&&r.type==='Sale'?'Udhaar':r.mode),money(r.amount),statusButtons(r,balances)]))
  table('stock',['Item','Quantity','Avg cost','Value'],[...stock.values()].map(r=>[r.name,(+r.qty.toFixed(3))+' '+r.unit,money(r.avg),money(r.qty*r.avg)]))
- table('dues',['Customer','Baqaya'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[k,money(v)]))
+ table('dues',['Customer','Baqaya'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[k||'Benaam',money(v)]))
  $('items').replaceChildren(...[...calculate(rows).stock.values()].map(r=>new Option(r.name,r.name)))
  $('undo').disabled=!rows.length
 }

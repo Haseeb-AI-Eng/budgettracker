@@ -19,3 +19,11 @@ for(const [name,unit] of [['Chawal','kg'],['Rice','kg'],['Bananas','dozen'],['Or
 }
 assert.equal(calc([{...rows[0],unit:'bag'},rows[2]]).entries[1].unit,'bag')
 assert.throws(()=>calc([{...rows[0],unit:'bag'},{...rows[2],unit:'kg'}]))
+const settled=rows.map((r,i)=>i===2?{...r,paidAmount:2000,channel:'Cash',paidOn:'2026-01-04'}:r)
+assert.equal(calc(settled).balances.get(2),0)
+assert.equal(calc(settled).totals.Cash,2000)
+assert.equal(calc(settled,'2026-01-04').totals.Cash,2000)
+assert.equal(calc(settled,'','2026-01-03').dues.get('ali'),2000)
+assert.equal(calc(settled).totals.Profit,350)
+assert.equal(calc([...rows.slice(0,4),{...rows[4],pending:true}]).dues.get('ali'),2500)
+assert.equal(calc([rows[0],{...rows[2],mode:'Cash',pending:true}]).totals.Cash,0)

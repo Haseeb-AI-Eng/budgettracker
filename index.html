@@ -53,6 +53,12 @@ td:last-child{font-weight:650}
 @media(max-width:720px){#history td:first-child{color:#155d78;font-weight:600}#summary{font-size:14px}tr+tr{border-top:2px solid #edf1f6}header strong{display:flex;justify-content:space-between;width:100%;align-items:center}}
 #quantity{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 #quantity label{margin:0}#unit:disabled{opacity:1;color:#07685e;background:#dff4ef}
+.paymentState{display:grid;grid-template-columns:auto auto;gap:4px;justify-content:end}
+.paymentState button{font-size:13px;padding:6px;color:#536172;white-space:nowrap}
+.paymentState .received[aria-pressed=true]{background:#087761;border-color:#087761;color:white}
+.paymentState .waiting[aria-pressed=true]{background:#fff0cb;color:#874700;border-color:#e6b24e}
+.paymentState small{grid-column:1/-1;margin:0;color:#955300}
+@media(min-width:721px){#history td{white-space:normal;overflow-wrap:anywhere;padding:8px 4px}#history th{padding:8px 4px}#history td:nth-child(2),#history td:last-child{white-space:nowrap}}
 </style>
 <form id="login"><h1>▥ Dukaan</h1><p>Apni dukaan ka hisaab dekhein</p><label>Password<input id="pass" type="password" autocomplete="current-password" required></label><button class="primary">Login</button><output id="error"></output></form>
 <div id="shop" hidden><header><div><strong>◈ &nbsp;Dukaan <span id="clock"></span></strong><nav><button id="save">↓ Backup</button><button id="load">Restore</button><button id="logout">Logout</button><input hidden type=file id="file" accept=".json"></nav></div></header>
@@ -68,7 +74,7 @@ td:last-child{font-weight:650}
 <label>Payment<select id="mode"><option>Cash</option><option>Online</option><option>Udhaar</option></select></label>
 <label id="person">Customer ka naam / phone<input id="customer"></label>
 <div id="amount"></div><button class="primary">+ Entry save karein</button><output id="msg"></output>
-</form><aside><article><h2>Len den</h2><div id="history"></div></article>
+</form><aside><article><h2>Len den</h2><small>Done = bikri ki payment mil gayi ya kharcha / kharidari ada ho gayi. Status abhi ka hai.</small><div id="history"></div></article>
 <article><h2>Stock</h2><div id="stock"></div></article>
 <article><h2>Baqaya udhaar</h2><div id="dues"></div></article></aside></section>
 <button id="undo">Aakhri entry hataein</button>

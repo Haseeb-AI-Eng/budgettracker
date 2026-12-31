@@ -24,7 +24,8 @@ function calculate(rows, start='', end='9999-12-31') {
   const stock=new Map(), dues=new Map()
   const totals={Sale:0,Purchase:0,Expense:0,Cost:0,Profit:0,Cash:0,Online:0}
   const entries=[]
-  for(const r of [...rows].sort((a,b)=>a.date.localeCompare(b.date))){
+  const debts=new Map(), balances=new Map()
+  for(const r of rows.map((row,index)=>({...row,index})).sort((a,b)=>a.date.localeCompare(b.date))){
     const {date,type,name,qty,rate,mode,customer}=r
     if(r.time!==undefined&&(typeof r.time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))) throw Error("Waqt check karein")
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||new Date(date).toISOString().slice(0,10)!==date ||
@@ -46,20 +47,39 @@ function calculate(rows, start='', end='9999-12-31') {
       cost=item.avg*qty
       item.qty=Math.max(0,item.qty-qty)
     }
-    if(mode==='Udhaar'||type==='Recovery'){
-      const person=customer.trim().toLowerCase()
-      if(!person||!(type==='Sale'||(type==='Recovery'&&mode!=='Udhaar'))) throw Error('Customer aur payment check karein')
-      const balance=(dues.get(person)||0)+(type==='Sale'?amount:-amount)
-      if(balance< -1e-7) throw Error('Raqam udhaar se zyada hai')
-      dues.set(person,Math.max(0,balance))
+    const person=customer.trim().toLowerCase()
+    const credit=type==='Sale'&&(mode==='Udhaar'||r.pending||r.paidOn)
+    if(mode==='Udhaar'&&!credit)throw Error('Payment check karein')
+    if(r.paidOn && (!/^\d{4}-\d{2}-\d{2}$/.test(r.paidOn)||r.paidOn<date||new Date(r.paidOn).toISOString().slice(0,10)!==r.paidOn))throw Error('Payment date check karein')
+    if(credit){
+      const paid=r.paidOn&&r.paidOn<=end?r.paidAmount:0
+      if(!Number.isFinite(paid)||paid<0||paid>amount+1e-7||paid&&!['Cash','Online'].includes(r.channel))throw Error('Payment check karein')
+      const left=Math.max(0,amount-paid)
+      balances.set(r.index,left)
+      if(!debts.has(person))debts.set(person,[])
+      debts.get(person).push(r.index)
+      dues.set(person,(dues.get(person)||0)+left)
+      if(paid&&r.paidOn>=start)totals[r.channel]+=paid
+    }
+    if(type==='Recovery'&&!r.pending&&(r.paidOn||date)<=end){
+      if(!person||amount>(dues.get(person)||0)+1e-7)throw Error('Raqam udhaar se zyada hai')
+      let remaining=amount
+      for(const id of debts.get(person)||[]){
+        const used=Math.min(remaining,balances.get(id))
+        balances.set(id,balances.get(id)-used)
+        remaining-=used
+        if(remaining<=0)break
+      }
+      dues.set(person,Math.max(0,dues.get(person)-amount))
+      if((r.paidOn||date)>=start)totals[mode]+=amount
     }
     if(date<start) continue
     if(type!=='Recovery') totals[type]+=amount
     totals.Cost+=cost
-    if(mode!=='Udhaar'&&['Sale','Recovery'].includes(type)) totals[mode]+=amount
+    if(type==='Sale'&&!credit) totals[mode]+=amount
     entries.push({...r,unit:['Purchase','Sale'].includes(type)?unit:'',amount,cost})
   }
   totals.Profit=totals.Sale-totals.Cost-totals.Expense
-  return {stock,dues,totals,entries}
+  return {stock,dues,totals,entries,balances}
 }
 if(typeof module!=='undefined') module.exports=calculate
