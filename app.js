@@ -197,7 +197,7 @@ function table(id,heads,data){
  node.replaceChildren()
  if(!data.length){
   node.className='empty'
-  node.textContent={dues:'No outstanding loans',customerDirectory:'No customers yet',customerOrders:'No orders for this customer',customerPayments:'No loan payments recorded'}[id]||($('search').value||$('filter').selectedIndex?'No matching sales':'No sales for this period')
+  node.textContent={customerDirectory:'No customers yet',customerOrders:'No orders for this customer',customerPayments:'No loan payments recorded'}[id]||($('search').value||$('filter').selectedIndex?'No matching sales':'No sales for this period')
   return
  }
  node.className=''
@@ -249,7 +249,6 @@ function render(){
  const sales=entries.filter(r=>r.type==='Sale'&&(englishProduct(r.name)+' '+r.name+' '+r.customer+' '+(r.customerId||'')).toLowerCase().includes(query)&&(!$('filter').selectedIndex||$('filter').value===(balances.has(r.index)?(balances.get(r.index)>1e-7?'Pending':'Done'):(r.pending?'Pending':'Done'))))
  $('count').textContent=sales.length+' '+(sales.length===1?'sale':'sales')
  table('history',['Date / Time','Product','Client','Qty × Rate','Method','Total','Status'],sales.reverse().map(r=>[stamp(r),r.items?r.items.map(i=>i.name).join(' / '):englishProduct(r.name),customers.get(r.customerId||r.customer.trim().toLowerCase())?customerLink(customers.get(r.customerId||r.customer.trim().toLowerCase())):'—',r.items?orderDetails(r):r.qty+' '+r.unit+' × '+r.rate,r.channel||(r.mode==='Udhaar'?'Credit':r.mode),money(r.amount),statusButtons(r,balances)]))
- table('dues',['Customer','Outstanding loan'],[...dues].filter(([,v])=>v>.004).map(([k,v])=>[customers.has(k)?customerLink(customers.get(k)):k||'Unnamed',money(v)]))
  const amounts=customerAmounts(all)
  table('customerDirectory',['ID','Customer','Orders','Total paid','Pending delivery','Pending payment','Outstanding loan','Completed value'],[...customers.values()].filter(c=>(c.name+' '+c.id).toLowerCase().includes($('findClient').value.trim().toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).map(c=>[c.id,customerLink(c,false),c.orders,money(c.paid),money(amounts.get(c.key).delivery),money(amounts.get(c.key).payment),money(c.loan),money(amounts.get(c.key).completed)]))
  fillCustomerSelect($('customerId'),$('customerId').value)

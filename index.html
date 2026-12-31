@@ -33,7 +33,7 @@
 <div class="line"><div><h1>Sales overview</h1><a class="backLink" href="#customers">Customers →</a><small id="range"></small></div><nav><select id="period" aria-label="Report period"><option value="Din">Daily</option><option value="Hafta">Weekly</option><option value="Mahina">Monthly</option><option value="Sab">All time</option></select><input type=date id="day" aria-label="Report date"></nav></div>
 <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:12px"><label for="pdfDate">Daily report</label><input type="date" id="pdfDate"><button id="pdfDownload" style="background:#10372f;color:white">Download PDF</button></div><section id="cards"></section>
 <div class="line strip"><div id="summary"></div><small id="sync" role="status"></small></div>
-<nav class="jump"><a href="#entry">New order</a><a href="#ledger">Sales ledger</a><a href="#pending">Loans</a><a href="#customers">Customers</a></nav><section class="workspace"><form id="entry"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> New order</h2>
+<nav class="jump"><a href="#entry">New order</a><a href="#ledger">Sales ledger</a><a href="#customers">Customers</a></nav><section class="workspace"><form id="entry"><h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> New order</h2>
 <div class="pair">
 <label>Date<input required type=date id="date"></label><label>Time · Pakistan<input required type=time id="time"></label>
 </div>
@@ -48,7 +48,7 @@
 <aside><article id="ledger"><div class="line"><h2>Sales ledger</h2><span id="count"></span></div>
 <div class="tools"><input type="search" id="search" placeholder="Product or customer" aria-label="Search sales"><select id="filter" aria-label="Payment status"><option>All payments</option><option value="Pending">Loan</option><option value="Done">Paid</option></select></div>
 <div id="history" tabindex="0" role="region" aria-label="Sales ledger entries"></div><div class="line bottom"><small>Update delivery and payment statuses independently.</small><button id="undo">Remove last sale</button></div></article>
-<article id="pending"><h2>Outstanding loans</h2><div id="dues"></div></article>
+
 </aside></section>
 <footer>Confirm online payments with your bank. Back up your records daily.</footer></main>
 <main id="directoryPage" hidden><a class="backLink" href="#dashboard">← Sales overview</a><article id="customers"><h2>Customers</h2><form id="customerForm"><label>Customer name<input id="newCustomerName" placeholder="Name, including for duplicate names" pattern=".*\S.*" required></label><button class="primary">Add customer and assign ID</button><output id="customerMessage" role="status"></output></form><input type="search" id="findClient" placeholder="Search by name or ID" aria-label="Search customers"><p>Pending delivery includes prepaid orders. Pending payment includes outstanding loans. Completed orders are delivered and paid.</p><div id="customerDirectory"></div></article></main>
