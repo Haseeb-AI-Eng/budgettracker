@@ -13,10 +13,14 @@ A Roman Urdu shop ledger for Pakistani retailers. Plain HTML, CSS and JavaScript
 
 Net profit = sales including credit sales minus weighted average cost of units sold minus expenses. Buying inventory changes its value and quantity. Collections count toward receipts only. Cash and Online display incoming receipts, not account balances. Figures are shown in PKR rounded to two decimals. Supplier credit, bank integration, tax filing and returns are outside this version.
 
-## Data and privacy
+## Cloud and mobile
 
-Records stay in localStorage for this browser profile and origin. No login, encryption, cloud sync or automatic backups. Use a trusted device, one tab, and export JSON daily before clearing data or changing URLs. Restore replaces all entries. Keep backups private. Never commit shop data.
+One shared password, one shop. The server uses pg with Neon and a 24-hour signed HttpOnly session. Set DATABASE_URL and DUKAAN_PASSWORD as sensitive Vercel production variables. Use a random password and rotate it to invalidate sessions. First login creates dukaan_ledger_v1. Never commit secrets or backups.
 
-## Run and deploy
+The app checks for updates every 30 seconds while visible. Concurrent changes are rejected. Reload before retrying. The ledger is a versioned JSON snapshot for small shops. Every save sends the whole ledger. Use regular backups and migrate to individual transaction rows before approaching server request size limits.
 
-Open index.html locally or serve this folder with a static web server. Run node test.js for ledger tests. On Vercel import this repository as Other, root directory, no build command. Production branch is main. No secrets needed.
+On the original device, sign in and import browser entries into an empty ledger before adding new records. The local copy remains on that device. Restore replaces the entire shared ledger. Keep exported files private.
+
+## Development
+
+Run npm ci and npm test. Use vercel dev with separate development credentials and a test database. Deploy the repository root on Vercel as Other, with no build command. Mobile layouts stack report fields and support decimal input.

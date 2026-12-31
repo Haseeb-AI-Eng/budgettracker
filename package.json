@@ -1,0 +1,24 @@
+{
+  "name": "budgettracker",
+  "version": "1.0.0",
+  "description": "A Roman Urdu shop ledger for Pakistani retailers. Plain HTML, CSS and JavaScript. No server or packages required.",
+  "main": "app.js",
+  "scripts": {
+    "test": "node test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Haseeb-AI-Eng/budgettracker.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Haseeb-AI-Eng/budgettracker/issues"
+  },
+  "homepage": "https://github.com/Haseeb-AI-Eng/budgettracker#readme",
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

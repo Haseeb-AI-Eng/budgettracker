@@ -5,7 +5,45 @@ const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Karachi'})
 $('day').value=$('date').value=today
 $('date').max=today
 const key='dukaan.v1'
-let rows=JSON.parse(localStorage.getItem(key)||'[]')
+let rows=[],version=-1,busy=false
+async function request(action,data={}){
+ const response=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json','X-Dukaan':'1'},body:JSON.stringify({action,...data})})
+ if(response.status===401){
+  $('shop').hidden=true
+  $('login').hidden=false
+  throw Error('Dobara login karein')
+ }
+ if(response.status===409)throw Error('Doosre device par record badla hai. Reload kar ke entry dobara karein.')
+ if(!response.ok)throw Error('Database se rabta nahi hua. Reload karein.')
+ return response.json()
+}
+async function refresh(action='read'){
+ if(busy)return
+ busy=true
+ try{
+  const result=await request(action,{pass:action==='login'?$('pass').value:undefined})
+  $('pass').value=''
+  if(version!==result.version){
+    rows=result.entries
+    version=result.version
+    render()
+  }
+  $('importOld').hidden=rows.length>0||!localStorage.getItem(key)
+  $('login').hidden=true
+  $('shop').hidden=false
+  $('sync').textContent='Cloud • Updated '+new Date().toLocaleTimeString()
+ }catch(err){$('error').textContent=$('sync').textContent=err.message}
+ finally{busy=false}
+}
+$('login').onsubmit=e=>{e.preventDefault();refresh('login')}
+$('logout').onclick=async()=>{try{await request('logout');location.reload()}catch(err){alert(err.message)}}
+$('importOld').onclick=async()=>{
+ try{
+ const old=JSON.parse(localStorage.getItem(key))
+ if(!rows.length&&confirm(old.length+' purani entries cloud mein save karein?'))await commit(old)
+ }catch(err){alert(err.message)}
+}
+setInterval(()=>{if(!document.hidden&&!$('shop').hidden)refresh()},30000)
 function table(id,heads,data){
  const node=$(id)
  node.replaceChildren()
@@ -15,6 +53,7 @@ function table(id,heads,data){
    const tr=t.insertRow()
    for(const value of line){
      const cell=document.createElement(i?'td':'th')
+     cell.dataset.label=heads[tr.cells.length]
      cell.textContent=value
      tr.append(cell)
    }
@@ -59,19 +98,25 @@ function update(){
  $('price').textContent=unit?'Rate per unit':'Raqam'
  $('amount').textContent='Total '+money((unit?+$('qty').value:1)*+$('rate').value)
 }
-function commit(next){
- if(JSON.stringify(rows)!==(localStorage.getItem(key)||'[]')) throw Error('Page reload karein')
+async function commit(next){
+ if(busy)throw Error('Sync ho raha hai, dobara koshish karein')
  calculate(next)
- localStorage.setItem(key,JSON.stringify(next))
+ busy=true
+ try{
+ const result=await request('save',{rows:next,version})
+ version=result.version
  rows=next
+ $('importOld').hidden=true
+ $('sync').textContent='Cloud mein save ho gaya'
  render()
+ }finally{busy=false}
 }
 $('entry').oninput=()=>{update();$('msg').textContent=''}
-$('entry').onsubmit=e=>{
+$('entry').onsubmit=async e=>{
  e.preventDefault()
  try{
  const date=$('date').value
- commit([...rows,{date,type:$('kind').value,name:$('item').disabled?'Wasooli':$('item').value.trim(),qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:$('customer').disabled?'':$('customer').value.trim()}])
+ await commit([...rows,{date,type:$('kind').value,name:$('item').disabled?'Wasooli':$('item').value.trim(),qty:$('qty').disabled?1:+$('qty').value,rate:+$('rate').value,mode:$('mode').value,customer:$('customer').disabled?'':$('customer').value.trim()}])
  $('day').value=date
  $('rate').value=$('customer').value=''
  $('qty').value=1
@@ -80,9 +125,10 @@ $('entry').onsubmit=e=>{
  }catch(err){$('msg').textContent=err.message}
 }
 $('period').onchange=$('day').onchange=render
-$('undo').onclick=()=>{
+$('undo').onclick=async()=>{try{
  const r=rows.at(-1)
- if(confirm(r.date+' '+r.type+' '+r.name+' '+money(r.qty*r.rate)+' hataein?')) commit(rows.slice(0,-1))
+ if(confirm(r.date+' '+r.type+' '+r.name+' '+money(r.qty*r.rate)+' hataein?')) await commit(rows.slice(0,-1))
+ }catch(err){alert(err.message)}
 }
 $('save').onclick=()=>{
  const a=document.createElement('a')
@@ -96,8 +142,8 @@ $('file').onchange=async e=>{
  const next=JSON.parse(await e.target.files[0].text())
  if(!Array.isArray(next)) throw Error('Invalid backup')
  calculate(next)
- if(confirm('Maujooda data replace kar ke '+next.length+' entries restore karein?')) commit(next)
+ if(confirm('Maujooda data replace kar ke '+next.length+' entries restore karein?')) await commit(next)
  }catch(err){alert(err.message)}
  e.target.value=''
 }
-update();render()
+update();refresh()
